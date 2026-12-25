@@ -42,6 +42,7 @@ My review changes, after trying the live app:
 | # | What the AI built | What I asked for | Why |
 |---|---|---|---|
 | 1 | The ticket said "Added to Wallet" and "Reminder set" with no label | Add "(demo)" to both | A grader shouldn't think these really happened |
+| 2 | Secondary text in grey `#777571`, the colour in the brief | Darken it to `#5F5D59` everywhere, including the brief | It was below the 4.5:1 contrast guideline and hard to read on a phone |
 
 ## Issues the AI found and fixed
 

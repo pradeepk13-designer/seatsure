@@ -141,7 +141,7 @@ AGENTS.md            → this file (copy to CLAUDE.md if your tool expects that 
 ```
 
 ### Visual identity
-Use the author's portfolio palette: warm ivory `#F3F2ED` background, black `#000000` and charcoal `#242321` text, portfolio red `#D5372B` for primary actions and key numbers, quiet grey `#777571` secondary text, soft line `#D8D6D0`, pale blush `#F6E7E4` for highlights. Font: Inter (fall back to system sans-serif). Square or slightly rounded corners (≤ 8 px), no gradients, no heavy shadows. The **Yes, book it** button is the single red primary action on the confirmation card.
+Use the author's portfolio palette: warm ivory `#F3F2ED` background, black `#000000` and charcoal `#242321` text, portfolio red `#D5372B` for primary actions and key numbers, quiet grey `#5F5D59` secondary text, soft line `#D8D6D0`, pale blush `#F6E7E4` for highlights. Font: Inter (fall back to system sans-serif). Square or slightly rounded corners (≤ 8 px), no gradients, no heavy shadows. The **Yes, book it** button is the single red primary action on the confirmation card.
 
 ---
 
