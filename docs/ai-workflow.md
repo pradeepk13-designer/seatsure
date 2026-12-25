@@ -43,6 +43,7 @@ My review changes, after trying the live app:
 |---|---|---|---|
 | 1 | The ticket said "Added to Wallet" and "Reminder set" with no label | Add "(demo)" to both | A grader shouldn't think these really happened |
 | 2 | Secondary text in grey `#777571`, the colour in the brief | Darken it to `#5F5D59` everywhere, including the brief | It was below the 4.5:1 contrast guideline and hard to read on a phone |
+| 3 | The saved-preferences summary listed languages, but they changed nothing | Hide the language preference until it affects results. The app no longer saves it either. | Showing a setting that does nothing breaks trust in an agent |
 
 ## Issues the AI found and fixed
 

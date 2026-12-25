@@ -81,7 +81,6 @@ function consentScreen() {
     ['Theatre', `${theatre.name}, ${theatre.area}`],
     ['Seats', `${SEAT_TYPES[p.seatType].label}, rows ${p.rows[0]} to ${p.rows[p.rows.length - 1]}`],
     ['Show time', formatTime(p.time)],
-    ['Languages', p.languages.join(', ')],
     ['Movie companion', CONTACTS.find((c) => c.id === p.coViewer).name],
   ];
   return `

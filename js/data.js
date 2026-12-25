@@ -62,7 +62,6 @@ const DEFAULT_PREFERENCES = {
   seatType: 'recliner',
   rows: ['F', 'G', 'H'],
   time: '19:00',
-  languages: ['Hindi', 'English'],
   coViewer: 'rahul',
 };
 

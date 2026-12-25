@@ -76,6 +76,7 @@ Compared with the project brief ([AGENTS.md](AGENTS.md)). The AI PRD PDF is not 
 | Payment retry | "Retry" | "Try again" goes back to the card | Paying always needs a fresh Yes |
 | Edit | Show time, seats, theatre | Also seat type. Not movie or day. | A new movie or day is a new ask |
 | Preferences | Remembered with consent | All on or all off, not one by one | Enough for the demo |
+| Language preference | Remembered with consent | Not shown or saved | It did not affect results |
 | Sharing | Ask before sharing | No share prompt without saved preferences | Muse then has no saved contact |
 | Reminder | 2 hours before the show | Not set if the show starts within 2 hours | That time has already passed |
 | QR code | Ticket with QR | A picture, labelled not scannable | Nothing real to scan |
