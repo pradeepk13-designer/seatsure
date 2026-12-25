@@ -44,7 +44,6 @@ h1:focus { outline: none; } /* focused by script for screen readers, not a contr
 h2 { margin: 28px 0 8px; font-size: 16px; }
 p { margin: 0 0 8px; }
 .quiet { color: var(--grey); }
-.disclaimer { margin: 16px 0 0; color: var(--grey); font-size: 13px; }
 
 /* Controls */
 button, input, select { font: inherit; color: inherit; }

@@ -97,8 +97,7 @@ function consentScreen() {
     <div class="actions">
       <button type="button" class="button primary" data-action="allow">Yes, remember these</button>
       <button type="button" class="button" data-action="decline">Not now</button>
-    </div>
-    ${disclaimer()}`;
+    </div>`;
 }
 
 function homeScreen() {
@@ -123,8 +122,7 @@ function homeScreen() {
         <input id="ask" type="text" autocomplete="off" maxlength="200" placeholder="Movie, day and time" required>
         <button type="submit" class="button primary">Ask</button>
       </div>
-    </form>
-    ${disclaimer()}`;
+    </form>`;
 }
 
 function thinkingScreen() {
@@ -379,10 +377,6 @@ function conversation() {
     <h1 class="chat-title" tabindex="-1">Muse</h1>
     <p class="bubble user">${esc(state.askText)}</p>
     ${answer}`;
-}
-
-function disclaimer() {
-  return '<p class="disclaimer">Concept prototype. Not affiliated with Meta or BookMyShow. Everything is mocked.</p>';
 }
 
 const SCREENS = {
