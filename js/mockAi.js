@@ -228,7 +228,7 @@ function seatsForShow(show, wantedType, preferredRows, seatOverrides) {
 // ---------- Put it together ----------
 
 // Returns one of:
-//   { kind: 'question', field, question, options, notices }
+//   { kind: 'question', field, reason, question, options, notices }
 //   { kind: 'offer', booking, notices }   notices say where the offer differs from the ask
 //   { kind: 'none', message }
 // Pass the tapped option back as `answer`. After one answer, no more questions are asked.
@@ -237,7 +237,7 @@ function planBooking(text, options = {}) {
   const ask = { ...parseAsk(text, prefs, now), ...answer };
   if (!ask.movie && !ask.movieOptions && assumeMovie) ask.movie = assumeMovie;
   const notices = [];
-  const question = (field, wording, choices) => ({ kind: 'question', ask, field, question: wording, options: choices, notices });
+  const question = (field, reason, wording, choices) => ({ kind: 'question', ask, field, reason, question: wording, options: choices, notices });
   const none = (message) => ({ kind: 'none', ask, message });
 
   if (ask.otherCity) return none(`I can only book in ${CITY} for now, not ${ask.otherCity}.`);
@@ -250,7 +250,7 @@ function planBooking(text, options = {}) {
     if (choices.length === 1) {
       ask.movie = choices[0].id;
     } else {
-      return question('movie', 'Which movie would you like?',
+      return question('movie', 'I couldn\'t tell which movie you meant.', 'Which movie would you like?',
         (choices.length ? choices : MOVIES).map((m) => ({ label: `${m.title} (${m.language})`, answer: { movie: m.id } })));
     }
   }
@@ -274,7 +274,7 @@ function planBooking(text, options = {}) {
     const days = allDays.filter((d) => showing.some((s) => s.date === d && inWindow(s)));
     const openDays = days.length ? days : allDays.filter((d) => showing.some((s) => s.date === d));
     if (!answer) {
-      return question('dates', 'Which day would you like?',
+      return question('dates', 'You didn\'t mention a day.', 'Which day would you like?',
         openDays.slice(0, 4).map((d) => ({ label: formatDate(d), answer: { dates: [d] } })));
     }
     ask.dates = [openDays[0]];
@@ -295,7 +295,12 @@ function planBooking(text, options = {}) {
   const windowMatches = onDay.filter(inWindow);
   let matches = exactMatches.length ? exactMatches : windowMatches;
   const timeMissed = matches.length === 0;
-  if (timeMissed) matches = onDay;
+  if (timeMissed) {
+    // Nothing at the time asked for: keep only the closest show times, at any theatre.
+    const gap = (s) => Math.abs(toMinutes(s.time) - time.target);
+    const smallestGap = Math.min(...onDay.map(gap));
+    matches = onDay.filter((s) => gap(s) === smallestGap);
+  }
 
   // Area
   if (!ask.theatre && prefs && matches.some((s) => s.theatre === prefs.theatre)) {
@@ -304,18 +309,18 @@ function planBooking(text, options = {}) {
   const theatreIds = [...new Set(matches.map((s) => s.theatre))];
   if (theatreIds.length > 1) {
     if (!answer) {
-      return question('theatre', 'Which area works best?',
+      return question('theatre', `${movie.title} is showing in ${theatreIds.length} areas.`, 'Which area works best?',
         theatreIds.map((id) => ({ label: `${theatreById(id).area} (${theatreById(id).name})`, answer: { theatre: id } })));
     }
     notices.push('You didn\'t mention an area, so I picked the closest show time.');
   } else if (!ask.theatre && prefs && theatreIds[0] !== prefs.theatre) {
-    notices.push(`This isn't your usual theatre. ${theatreById(theatreIds[0]).name} is the only one that fits your ask.`);
+    notices.push(`${theatreById(theatreIds[0]).name} isn't your usual theatre, but it's the best match for your ask.`);
   }
 
   // Show
   let show = [...matches].sort(closestTo(time.target))[0];
   if (timeMissed || (time.exact && toMinutes(show.time) !== time.target)) {
-    notices.push(`There's no show at the time you asked for. The closest is ${formatTime(show.time)}.`);
+    notices.push(`There's no show at the time you asked for. The closest at ${theatreById(show.theatre).name} is ${formatTime(show.time)}.`);
   }
 
   // Seats

@@ -179,3 +179,7 @@ button { cursor: pointer; }
 .done-list li { padding: 6px 0; }
 .done-list span { font-weight: 700; }
 #share:focus { outline: none; } /* focused by script for screen readers, not a control */
+
+/* Question */
+.answers { margin: 8px 0 16px; }
+.answers .chip { border-color: var(--charcoal); font-weight: 600; }

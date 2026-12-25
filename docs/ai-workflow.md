@@ -10,6 +10,7 @@
 - **Step 5, confirmation card:** "Do step 5, then stop: details, seat map, price, timer."
 - **Step 6, actions:** "Do step 6, then stop: Yes, Edit and Cancel, with pay() only from the Yes button."
 - **Step 7, success:** "Do step 7, then stop: ticket with QR, wallet, reminder, and a share prompt that asks first."
+- **Step 8, unsure:** "Do step 8, then stop: the one-question screen with tappable answers."
 
 ## What I changed
 
@@ -26,3 +27,4 @@
 - **Step 5:** Added the confirmation card with booking details, seat map, price breakdown and a 5-minute hold timer. Leaving the card releases the hold. Yes, Edit and Cancel come in Step 6.
 - **Step 6:** Added Yes, Edit and Cancel. The mock `pay()` is called only from `confirmYes()`. Edit changes theatre, time, seat type or seats, then returns to the card for a fresh Yes. The total and buttons stay fixed at the bottom of the screen.
 - **Step 7:** Added the ticket with a sample QR code, wallet and reminder confirmations, and the share prompt. Muse asks before sharing, then asks "Which Rahul?" because two contacts match. Without saved preferences there is no share prompt, because Muse has no saved contact.
+- **Step 8:** Added the question screen. Muse says why it is asking, offers tappable answers, then goes to the card. It never asks a second question; if something else is still missing, it picks the closest match and says so. Testing caught Muse calling a 5:00 PM show "the closest" when a closer one was on at another theatre; fixed.

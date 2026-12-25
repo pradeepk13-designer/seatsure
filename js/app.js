@@ -16,9 +16,11 @@ const SUGGESTIONS = [
 ];
 
 const state = {
-  screen: 'consent', // consent, home, thinking, card, edit, processing, booked, message, reply
+  screen: 'consent', // consent, home, thinking, question, card, edit, processing, booked, message
   prefs: null, // saved preferences, or null without consent
   askText: '',
+  questionText: '', // what Muse asked, if it had to
+  answerText: '', // the answer the user tapped
   stepsDone: 0,
   plan: null, // the latest result from planBooking()
   booking: null, // what the confirmation card shows
@@ -115,8 +117,7 @@ function thinkingScreen() {
     return `<li class="${done ? 'done' : 'active'}"><span aria-hidden="true">${done ? '✓' : '•'}</span> ${step}</li>`;
   }).join('');
   return `
-    <h1 class="chat-title" tabindex="-1">Muse</h1>
-    <p class="bubble user">${esc(state.askText)}</p>
+    ${conversation()}
     <div class="bubble muse"><ul class="steps">${steps}</ul></div>`;
 }
 
@@ -170,8 +171,7 @@ function cardScreen() {
     ? ['I updated your booking. Is this right?']
     : [...state.plan.notices, `I found 2 ${seat.label} seats together. Is this right?`];
   return `
-    <h1 class="chat-title" tabindex="-1">Muse</h1>
-    <p class="bubble user">${esc(state.askText)}</p>
+    ${conversation()}
     <div class="bubble muse">${messages.map((m) => `<p>${esc(m)}</p>`).join('')}</div>
     <section class="card" aria-label="Booking to confirm">
       <p class="hold" id="hold">${holdText()}</p>
@@ -305,7 +305,7 @@ function sampleQr(id) {
 
 function messageScreen() {
   return `
-    <h1 class="chat-title" tabindex="-1">Muse</h1>
+    ${conversation()}
     <div class="bubble muse"><p>${esc(state.message)}</p></div>
     ${askAgain()}`;
 }
@@ -314,17 +314,29 @@ function askAgain() {
   return '<div class="actions"><button type="button" class="button" data-action="home">Ask something else</button></div>';
 }
 
-// TEMPORARY: Step 8 turns questions into their own screen with tappable answers.
-function replyScreen() {
+// Muse isn't sure: one question, with answers to tap.
+function questionScreen() {
   const { plan } = state;
-  const isQuestion = plan.kind === 'question';
-  const notices = (plan.notices || []).map((n) => `<p>${esc(n)}</p>`).join('');
+  const lines = [...plan.notices, plan.reason].map((line) => `<p>${esc(line)}</p>`).join('');
+  return `
+    ${conversation()}
+    <div class="bubble muse">${lines}<p><strong>${esc(plan.question)}</strong></p></div>
+    <div class="chips answers">
+      ${plan.options.map((o, i) => `<button type="button" class="chip" data-answer="${i}">${esc(o.label)}</button>`).join('')}
+    </div>
+    <p class="quiet">Just this one question, then I'll show you the booking.</p>
+    ${askAgain()}`;
+}
+
+// The chat so far: the ask, plus the answer if there was a question.
+function conversation() {
+  const answer = state.answerText
+    ? `<div class="bubble muse"><p>${esc(state.questionText)}</p></div><p class="bubble user">${esc(state.answerText)}</p>`
+    : '';
   return `
     <h1 class="chat-title" tabindex="-1">Muse</h1>
     <p class="bubble user">${esc(state.askText)}</p>
-    <div class="bubble muse">${notices}<p>${esc(isQuestion ? plan.question : plan.message)}</p></div>
-    ${isQuestion ? '<p class="quiet">The tappable answers arrive in Step 8.</p>' : ''}
-    ${askAgain()}`;
+    ${answer}`;
 }
 
 function disclaimer() {
@@ -335,12 +347,12 @@ const SCREENS = {
   consent: consentScreen,
   home: homeScreen,
   thinking: thinkingScreen,
+  question: questionScreen,
   card: cardScreen,
   edit: editScreen,
   processing: processingScreen,
   booked: bookedScreen,
   message: messageScreen,
-  reply: replyScreen,
 };
 
 function render() {
@@ -366,9 +378,22 @@ function setConsent(allowed) {
 }
 
 function askMuse(text) {
+  if (!text.trim()) return;
   state.askText = text.trim();
-  if (!state.askText) return;
-  state.plan = planBooking(state.askText, { prefs: state.prefs });
+  state.questionText = '';
+  state.answerText = '';
+  think();
+}
+
+// Muse asks at most one question: planBooking() never returns another once it has an answer.
+function answerQuestion(option) {
+  state.questionText = state.plan.question;
+  state.answerText = option.label;
+  think(option.answer);
+}
+
+function think(answer = null) {
+  state.plan = planBooking(state.askText, { prefs: state.prefs, answer });
   state.stepsDone = 0;
   goTo('thinking');
   thinkingTimer = setTimeout(showNextStep, THINKING_STEP_MS);
@@ -378,7 +403,8 @@ function showNextStep() {
   state.stepsDone += 1;
   if (state.stepsDone === THINKING_STEPS.length) {
     if (state.plan.kind === 'offer') showCard(state.plan.booking);
-    else goTo('reply');
+    else if (state.plan.kind === 'question') goTo('question');
+    else showMessage(state.plan.message);
     return;
   }
   render();
@@ -560,6 +586,7 @@ app.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.dataset.suggestion) askMuse(button.dataset.suggestion);
+  else if (button.dataset.answer) answerQuestion(state.plan.options[Number(button.dataset.answer)]);
   else if (button.dataset.contact) shareTicket(button.dataset.contact);
   else if (button.dataset.action) ACTIONS[button.dataset.action]();
 });
