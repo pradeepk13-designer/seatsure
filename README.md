@@ -61,6 +61,27 @@ There is nothing to install or build. Download this repo, then either open `inde
 python3 -m http.server 8000
 ```
 
+## Built vs PRD
+
+Compared with the project brief ([AGENTS.md](AGENTS.md)). The AI PRD PDF is not in this repo yet, so it has not been compared.
+
+| Area | The brief | What was built | Why |
+|---|---|---|---|
+| Theatre name | "PVR Phoenix" in one place | "Cineplex Phoenix" everywhere | The brief also asks for fictional names |
+| Questions | City, date or area | Movie, day or area. Only Bengaluru can be booked. | The mock data covers one city |
+| Test 2 | Asks about area or language | Asks about area | The movie is in one language |
+| Test 3 | The ask names no movie | The demo assumes Monsoon Heist | The case needs a known show |
+| Test 5 | 5-minute hold | 15 seconds in the demo, labelled on screen | So it can be shown quickly |
+| Demo time | Not mentioned | Demo cases run as if it's 10 AM today | So they work at any hour |
+| Payment retry | "Retry" | "Try again" goes back to the card | Paying always needs a fresh Yes |
+| Edit | Show time, seats, theatre | Also seat type. Not movie or day. | A new movie or day is a new ask |
+| Preferences | Remembered with consent | All on or all off, not one by one | Enough for the demo |
+| Sharing | Ask before sharing | No share prompt without saved preferences | Muse then has no saved contact |
+| Reminder | 2 hours before the show | Not set if the show starts within 2 hours | That time has already passed |
+| QR code | Ticket with QR | A picture, labelled not scannable | Nothing real to scan |
+| Mock payment token | May be kept | Not built | No card details are asked for or stored |
+| Added | Not in the brief | Seats-sell-out test (4b), "Hold these seats again", other seats at the same show, and a notice when an offer differs from the ask | Gives every error a next step |
+
 ## What is mocked
 
 - **AI:** a keyword parser and fixed rules, not a real model. A real one could replace `parseAsk()` in [js/mockAi.js](js/mockAi.js).
@@ -69,6 +90,13 @@ python3 -m http.server 8000
 - **Limits:** exactly 2 seats per booking, up to 14 days ahead.
 
 Your choice to save preferences is stored only in your browser. There is no tracking.
+
+## Documents
+
+- [AI workflow log](docs/ai-workflow.md)
+- [Project brief](AGENTS.md)
+- AI PRD (PDF): to be added
+- PRD v1 and @ai-prd review: to be added
 
 ## Project files
 
