@@ -6,6 +6,7 @@
 - **Step 1, setup:** "Go." Approved the plan, a new `seatsure` subfolder and the suggested defaults.
 - **Step 2, data:** "Do step 2, then stop: movies, theatres, seats and prices, with a temporary page listing them."
 - **Step 3, mock AI:** "Do step 3, then stop: understands asks, finds shows, picks seats."
+- **Step 4, home:** "Do step 4, then stop: consent screen, Ask Muse box, 3 chips and the thinking state."
 
 ## What I changed
 
@@ -18,3 +19,4 @@
 - **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF still needs to be added to `docs/`.
 - **Step 2:** Added 4 movies, 3 theatres, 12 daily shows, prices, saved preferences and 3 seat maps, including one with only split seats for test 3. A temporary page lists the movies, theatres, prices and seat maps until Home replaces it in Step 4.
 - **Step 3:** Added the keyword parser, show search and seat picker, with a temporary page to try them. Muse asks at most one question, never offers split seats, and says so whenever an offer differs from the ask. Testing caught "at 7 classic seats" being read as 7 seats, and "for 3" being ignored; both are fixed.
+- **Step 4:** Replaced the temporary page with the consent screen, home screen and a 1.5-second thinking state. Saying "Not now" still lets people use Muse, just without saved preferences. Replies are plain text until the confirmation card arrives in Step 5.
