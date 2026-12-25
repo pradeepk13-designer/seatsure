@@ -3,13 +3,119 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SeatSure: UX screens</title>
+  <title>SeatSure: 3 key screens</title>
   <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
-  <main class="phone">
-    <h1>UX screens</h1>
-    <p class="quiet">The three required screens will be shown here side by side (Step 11).</p>
+  <!-- Static preview. The phone screens are copied from the app's own screens and share its stylesheet. -->
+  <main class="design">
+    <header>
+      <h1>SeatSure: 3 key screens</h1>
+      <p>Muse books your movie. You just say yes.</p>
+      <p><a href="../">Open the app</a> or <a href="../?demo=1">run the 5 test cases</a></p>
+    </header>
+    <div class="design-row">
+      <figure>
+        <figcaption>
+          <h2>1. Main screen</h2>
+          <ul>
+            <li>One box to ask in plain words, with 3 examples to tap.</li>
+            <li>Saved preferences are always visible and can be changed.</li>
+          </ul>
+        </figcaption>
+        <div class="phone" inert>
+          <h1>What would you like to watch?</h1>
+          <p>Tell me the movie and when. I'll find 2 seats together, and you just say yes.</p>
+          <div class="prefs">
+          <span>Usually: Cineplex Phoenix, Recliner, 7:00 PM</span>
+          <button type="button" class="link">Change</button>
+          </div>
+          <h2>Try one of these</h2>
+          <div class="chips">
+          <button type="button" class="chip">Book 2 seats for Monsoon Heist this Saturday evening</button><button type="button" class="chip">2 tickets for Orbit 9 tomorrow evening</button><button type="button" class="chip">A Tamil movie this Sunday</button>
+          </div>
+          <form class="composer">
+          <label>Ask Muse</label>
+          <div class="composer-row">
+          <input type="text" autocomplete="off" maxlength="200" placeholder="Movie, day and time" required>
+          <button type="submit" class="button primary">Ask</button>
+          </div>
+          </form>
+          <p class="disclaimer">Concept prototype. Not affiliated with Meta or BookMyShow. Everything is mocked.</p>
+        </div>
+      </figure>
+
+      <figure>
+        <figcaption>
+          <h2>2. AI answer and confirm</h2>
+          <ul>
+            <li>Everything the user is agreeing to, on one card.</li>
+            <li>The total sits next to Yes, the only red button. Nothing is paid without it.</li>
+            <li>Shown at full length. On a phone, the total and buttons stay fixed at the bottom.</li>
+          </ul>
+        </figcaption>
+        <div class="phone" inert>
+          <h1 class="chat-title">Muse</h1>
+          <p class="bubble user">Book 2 seats for Monsoon Heist this Saturday evening</p>
+          <div class="bubble muse"><p>I found 2 Recliner seats together. Is this right?</p></div>
+          <section class="card" aria-label="Booking to confirm">
+          <p class="hold">Seats held for 4:59</p>
+          <h2>Monsoon Heist</h2>
+          <p class="quiet">Hindi, Thriller</p>
+          <dl class="details">
+          <div><dt>Theatre</dt><dd>Cineplex Phoenix, Whitefield</dd></div>
+          <div><dt>Date</dt><dd>Sat, 26 Dec</dd></div>
+          <div><dt>Time</dt><dd>7:00 PM</dd></div>
+          <div><dt>Seats</dt><dd>Recliner F5 and F6</dd></div>
+          </dl>
+          <div class="seat-map" role="img" aria-label="Seat map. Your seats, F5 and F6, are next to each other.">
+          <div class="cinema-screen">Screen</div>
+          <div class="seat-row"><b>A</b><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><b></b></div><div class="seat-row"><b>B</b><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><b></b></div><div class="seat-row"><b>C</b><i class="seat"></i><i class="seat"></i><i class="seat sold">×</i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><b></b></div><div class="seat-row"><b>D</b><i class="seat"></i><i class="seat sold">×</i><i class="seat sold">×</i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat"></i><i class="seat"></i><i class="seat sold">×</i><i class="seat sold">×</i><i class="seat"></i><b></b></div><div class="seat-row"><b>E</b><i class="seat sold">×</i><i class="seat sold">×</i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat sold">×</i><i class="seat sold">×</i><b></b></div><div class="seat-row"><b>F</b><i class="seat"></i><i class="seat"></i><i class="seat sold">×</i><i class="seat sold">×</i><i class="aisle"></i><i class="seat yours">✓</i><i class="seat yours">✓</i><i class="seat"></i><i class="seat"></i><b></b></div><div class="seat-row"><b>G</b><i class="seat sold">×</i><i class="seat sold">×</i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat"></i><i class="seat"></i><i class="seat sold">×</i><i class="seat sold">×</i><b></b></div><div class="seat-row"><b>H</b><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="seat"></i><i class="aisle"></i><i class="seat sold">×</i><i class="seat sold">×</i><i class="seat"></i><i class="seat"></i><b></b></div>
+          <div class="legend">
+          <span><i class="seat yours">✓</i> Yours</span>
+          <span><i class="seat"></i> Free</span>
+          <span><i class="seat sold">×</i> Sold</span>
+          </div>
+          </div>
+          <dl class="details price">
+          <div><dt>2 tickets at ₹450</dt><dd>₹900</dd></div>
+          <div><dt>Convenience fee, 2 at ₹35</dt><dd>₹70</dd></div>
+          </dl>
+          </section>
+          <div class="bottom-bar">
+          <p class="total"><span>Total</span> <strong>₹970</strong></p>
+          <p class="reminder" role="status"></p>
+          <button type="button" class="button primary">Yes, book it</button>
+          <div class="button-pair">
+          <button type="button" class="button">Edit</button>
+          <button type="button" class="button">Cancel</button>
+          </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure>
+        <figcaption>
+          <h2>3. AI isn&#39;t sure</h2>
+          <ul>
+            <li>Muse says why it is asking, then asks one question.</li>
+            <li>Answers are tappable, and it never asks a second question.</li>
+          </ul>
+        </figcaption>
+        <div class="phone" inert>
+          <h1 class="chat-title">Muse</h1>
+          <p class="bubble user">2 tickets for Orbit 9 this weekend, evening</p>
+          <div class="bubble muse"><p>Orbit 9 is showing in 3 areas.</p><p><strong>Which area works best?</strong></p></div>
+          <div class="chips answers">
+          <button type="button" class="chip">Whitefield (Cineplex Phoenix)</button><button type="button" class="chip">Koramangala (Starline Forum)</button><button type="button" class="chip">Rajajinagar (Galaxy Orion)</button>
+          </div>
+          <p class="quiet">Just this one question, then I'll show you the booking.</p>
+          <div class="actions"><button type="button" class="button">Ask something else</button></div>
+        </div>
+      </figure>
+
+    </div>
+    <p class="quiet">Concept prototype. Not affiliated with Meta or BookMyShow. Everything is mocked. The buttons on this page are only a preview.</p>
   </main>
 </body>
 </html>
