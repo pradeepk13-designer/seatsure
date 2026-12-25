@@ -36,10 +36,10 @@ SeatSure is a mobile-first web prototype of Meta's Muse agent booking 2 movie se
 
 | # | Deliverable | Status | Evidence | What's left |
 |---|---|---|---|---|
-| 1 | AI PRD PDF | Not in the repo | None | Add the PDF and link it in the README |
+| 1 | AI PRD PDF | Done | [AI PRD](AI_PRD_Muse_BookMyShow_PradeepKumar_C46.pdf), [PRD v1 and @ai-prd review](PRD_v1_and_ai-prd_review.md) | Nothing |
 | 2 | UX design | Partly done | [Design page](https://pradeepk13-designer.github.io/seatsure/design/) | The brief also asks for a Figma link |
 | 3 | Working MVP | Done | [Live app](https://pradeepk13-designer.github.io/seatsure/) | Nothing |
-| 4 | AI workflow, 1-page PDF | Partly done | [ai-workflow.md](ai-workflow.md) | Shorten to one page and export to PDF |
+| 4 | AI workflow, 1-page PDF | Done | [AI workflow](AI_Workflow_SeatSure_PradeepKumar_C46.pdf), [full log](ai-workflow.md) | Nothing |
 | 5 | Demo video | Not done | None | Record it and add the link to the README |
 
 ## Test cases
@@ -65,12 +65,26 @@ Run on the live site after the 3 review changes. To trigger one, open the [demo 
 
 ## Built vs PRD
 
-Compared with the project brief ([AGENTS.md](../AGENTS.md)). The AI PRD PDF is not in this repo yet, so it has not been compared.
+Compared with the [AI PRD](AI_PRD_Muse_BookMyShow_PradeepKumar_C46.pdf).
+
+**What matches:** the five must-haves are in the mock, as are the "always asks first" rules, what Muse may remember and the 5 test cases. The one exception is guessing, in the first row below.
+
+| Area | The AI PRD | What was built | Why |
+|---|---|---|---|
+| Unsure | Asks one question, and never guesses on seats | With no saved seat type, Muse picks Classic. If day and area are both missing, it asks the day and picks the area. The card says so, and the user can edit before Yes. | A second question would break the 1-question limit |
+| Missing city | Asks for the city | Assumes Bengaluru | The mock data covers one city |
+| Answers | Show times, seat availability and price | No direct answers. A question like "What time is Orbit 9 showing?" starts a booking. | The build covers the booking journey |
+| Saved card | Saved at onboarding, paid with the provider's token | No card step or token. Payment is mocked. | No real payments |
+| Past bookings | Read at onboarding, with a yes | Sample preferences, saved only with a yes | There is no BookMyShow account to read |
+| Success numbers | 8 in 10 in under 3 minutes, 9 in 10 cards correct | Not measured | Needs real users |
+| Metrics after launch | Completion rate, edits, shares and others | Not tracked | The prototype has no tracking |
+
+Compared with the [project brief](../AGENTS.md), which has more detail:
 
 | Area | The brief | What was built | Why |
 |---|---|---|---|
 | Theatre name | "PVR Phoenix" in one place | "Cineplex Phoenix" everywhere | The brief also asks for fictional names |
-| Questions | City, date or area | Movie, day or area. Only Bengaluru can be booked. | The mock data covers one city |
+| Questions | City, date or area | Movie, day or area | The mock data covers one city |
 | Test 2 | Asks about area or language | Asks about area | The movie is in one language |
 | Test 3 | The ask names no movie | The demo assumes Monsoon Heist | The case needs a known show |
 | Test 5 | 5-minute hold | 15 seconds in the demo, labelled on screen | So it can be shown quickly |
@@ -82,7 +96,6 @@ Compared with the project brief ([AGENTS.md](../AGENTS.md)). The AI PRD PDF is n
 | Sharing | Ask before sharing | No share prompt without saved preferences | Muse then has no saved contact |
 | Reminder | 2 hours before the show | Not set if the show starts within 2 hours | That time has already passed |
 | QR code | Ticket with QR | A picture, labelled not scannable | Nothing real to scan |
-| Mock payment token | May be kept | Not built | No card details are asked for or stored |
 | Added | Not in the brief | Seats-sell-out test (4b), "Hold these seats again", other seats at the same show, and a notice when an offer differs from the ask | Gives every error a next step |
 
 ## AI workflow log
@@ -105,6 +118,7 @@ Compared with the project brief ([AGENTS.md](../AGENTS.md)). The AI PRD PDF is n
 - **Final step, publish:** "Publish: create the public repo, turn on the live site, test it and add the links."
 - **Status report:** "Write a factual status report for another assistant."
 - **Final session:** "Finish the docs, my 3 review changes, screenshots and handoff file, then push and report."
+- **PRD files:** "Link the 3 files in the README, compare the AI PRD with the build and note any differences, then commit and push."
 
 ### Changes after @ai-prd
 
@@ -150,7 +164,7 @@ What the AI built at each step. Later review changes are listed under "What I ch
   - Test 3: assume Monsoon Heist, because the ask names no movie.
   - Test 4: Retry returns to the card and needs a fresh Yes.
   - Test 5: shorten the hold to about 15 seconds in the demo and say so on screen.
-- **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF still needs to be added to `docs/`.
+- **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF was added to `docs/` after the build.
 - **Step 2:** Added 4 movies, 3 theatres, 12 daily shows, prices, saved preferences and 3 seat maps, including one with only split seats for test 3. A temporary page lists the movies, theatres, prices and seat maps until Home replaces it in Step 4.
 - **Step 3:** Added the keyword parser, show search and seat picker, with a temporary page to try them. Muse asks at most one question, never offers split seats, and says so whenever an offer differs from the ask.
 - **Step 4:** Replaced the temporary page with the consent screen, home screen and a 1.5-second thinking state. Saying "Not now" still lets people use Muse, just without saved preferences. Replies are plain text until the confirmation card arrives in Step 5.
@@ -191,19 +205,19 @@ Taken from the live site at 390 × 844, saved at double resolution. The design p
 - Preferences are all on or all off.
 - The design page is a snapshot. Update it if those app screens change.
 - The goal (8 in 10 bookings with one confirmation, under 3 minutes) is an assumption. It has not been measured with users.
-- The AI PRD has not been compared with the build, because the PDF is not in the repo.
+- Muse can't answer questions about show times, seats or prices directly. It starts a booking instead.
+- With no saved seat type, Muse picks Classic and says so, while the AI PRD says it never guesses on seats.
 
 ## Next steps
 
-1. Add the AI PRD PDF and the PRD v1 review to `docs/`, then compare the AI PRD with the build.
-2. Export the AI workflow as a one-page PDF.
-3. Create the Figma file from the 3 design screens.
-4. Record the demo video and add its link to the README.
-5. Later: a real AI model, recommendations and cancellations.
+1. Create the Figma file from the 3 design screens.
+2. Record the demo video and add its link to the README.
+3. Later: direct answers about show times, seats and prices.
+4. Later: a real AI model, recommendations and cancellations.
 
 ## Stats
 
-Counted at commit `4437ea3`, just before this file was added.
+Counted at commit `4437ea3`, just before this file was first added.
 
 - Commits: 19
 - Files in the repo: 23

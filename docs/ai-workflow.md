@@ -18,6 +18,7 @@
 - **Final step, publish:** "Publish: create the public repo, turn on the live site, test it and add the links."
 - **Status report:** "Write a factual status report for another assistant."
 - **Final session:** "Finish the docs, my 3 review changes, screenshots and handoff file, then push and report."
+- **PRD files:** "Link the 3 files in the README, compare the AI PRD with the build and note any differences, then commit and push."
 
 ## Changes after @ai-prd
 
@@ -63,7 +64,7 @@ What the AI built at each step. Later review changes are listed under "What I ch
   - Test 3: assume Monsoon Heist, because the ask names no movie.
   - Test 4: Retry returns to the card and needs a fresh Yes.
   - Test 5: shorten the hold to about 15 seconds in the demo and say so on screen.
-- **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF still needs to be added to `docs/`.
+- **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF was added to `docs/` after the build.
 - **Step 2:** Added 4 movies, 3 theatres, 12 daily shows, prices, saved preferences and 3 seat maps, including one with only split seats for test 3. A temporary page lists the movies, theatres, prices and seat maps until Home replaces it in Step 4.
 - **Step 3:** Added the keyword parser, show search and seat picker, with a temporary page to try them. Muse asks at most one question, never offers split seats, and says so whenever an offer differs from the ask.
 - **Step 4:** Replaced the temporary page with the consent screen, home screen and a 1.5-second thinking state. Saying "Not now" still lets people use Muse, just without saved preferences. Replies are plain text until the confirmation card arrives in Step 5.
