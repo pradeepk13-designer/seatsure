@@ -14,6 +14,7 @@
 - **Step 9, errors:** "Do step 9, then stop: seats sold out, payment failed, hold expired."
 - **Step 10, demo panel:** "Do step 10, then stop: 5 test cases with badges, plus the pay() code check."
 - **Step 11, design page:** "Do step 11, then stop: the 3 required UX screens side by side at /design/."
+- **Step 12, README:** "Do step 12, then stop: overview, how to run, test-case table, disclaimer."
 
 ## What I changed
 
@@ -34,3 +35,4 @@
 - **Step 9:** Added the three error states. Each says nothing was charged and offers a next step that returns to the card for a fresh Yes. Seats are checked before paying, so a sold-out show never reaches payment. Muse sends one reminder before the hold ends. A temporary `?try=` web address option triggers each error until the demo panel arrives in Step 10.
 - **Step 10:** Added the demo panel (`?demo=1` or the ⚙ button) with all 5 test cases, plus a sold-out version of test 4. Badges come from the real app state, and the panel never taps Yes. Removed the temporary `?try=` links. Governance check: `pay()` is called once in the code, inside `confirmYes()`, which only the Yes, book it button triggers.
 - **Step 11:** Built the design page with the main screen, the confirmation card and the "AI isn't sure" screen, each with short notes. The screens are copied from the app, so the design and the build match.
+- **Step 12:** Wrote the README with the overview, rules, test-case table, run instructions, what is mocked and the disclaimer. The live link and demo video link are still to be added.
