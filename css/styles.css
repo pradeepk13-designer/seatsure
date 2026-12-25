@@ -37,9 +37,12 @@ h1 { margin: 0 0 8px; color: var(--black); font-size: 28px; line-height: 1.2; }
 h2 { margin: 32px 0 8px; font-size: 20px; }
 h3 { margin: 16px 0 0; font-size: 16px; }
 
-/* TEMPORARY: Step 2 data check page */
+/* TEMPORARY: Step 3 mock AI check page */
 .phone p { margin: 0 0 8px; }
 .phone ul { margin: 0; padding-left: 20px; }
-.phone table { width: 100%; border-collapse: collapse; }
-.phone th, .phone td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: left; }
-.phone pre { margin: 8px 0; font-size: 14px; }
+.phone textarea { width: 100%; padding: 12px; border: 1px solid var(--grey); border-radius: var(--radius); font: inherit; }
+.phone .check { display: flex; gap: 8px; align-items: flex-start; padding: 10px 0; }
+.phone .check input { margin-top: 5px; }
+.phone button { display: block; width: 100%; min-height: 44px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--charcoal); border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.phone :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.notice { margin-top: 12px !important; padding: 12px; border-radius: var(--radius); background: var(--blush); }

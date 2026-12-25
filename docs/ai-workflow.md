@@ -5,6 +5,7 @@
 - **Step 0, plan:** "Read CLAUDE.md, summarise it, propose a build plan with checkpoints, and list anything unclear. Do not code until I approve."
 - **Step 1, setup:** "Go." Approved the plan, a new `seatsure` subfolder and the suggested defaults.
 - **Step 2, data:** "Do step 2, then stop: movies, theatres, seats and prices, with a temporary page listing them."
+- **Step 3, mock AI:** "Do step 3, then stop: understands asks, finds shows, picks seats."
 
 ## What I changed
 
@@ -16,3 +17,4 @@
   - Test 5: shorten the hold to about 15 seconds in the demo and say so on screen.
 - **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF still needs to be added to `docs/`.
 - **Step 2:** Added 4 movies, 3 theatres, 12 daily shows, prices, saved preferences and 3 seat maps, including one with only split seats for test 3. A temporary page lists the movies, theatres, prices and seat maps until Home replaces it in Step 4.
+- **Step 3:** Added the keyword parser, show search and seat picker, with a temporary page to try them. Muse asks at most one question, never offers split seats, and says so whenever an offer differs from the ask. Testing caught "at 7 classic seats" being read as 7 seats, and "for 3" being ignored; both are fixed.
