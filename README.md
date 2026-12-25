@@ -3,21 +3,14 @@
 **Muse books your movie. You just say yes.**
 
 **Live app:** https://pradeepk13-designer.github.io/seatsure/  
-**Code:** https://github.com/pradeepk13-designer/seatsure
+**Design page:** https://pradeepk13-designer.github.io/seatsure/design/  
+**Demo panel:** https://pradeepk13-designer.github.io/seatsure/?demo=1  
+**Code:** https://github.com/pradeepk13-designer/seatsure  
+Demo video: (link to be added)
 
 SeatSure is a concept prototype of Meta's Muse agent booking 2 movie seats on BookMyShow. Pradeep Kumar (Cohort C46) built it for the Airtribe Product Management course, December 2026.
 
-> **Not affiliated with Meta or BookMyShow.** All AI output, movies, theatres and payments are mocked. No real money moves and no real messages are sent.
-
-## Links
-
-| What | Where |
-|---|---|
-| Live app | [Open the app](https://pradeepk13-designer.github.io/seatsure/) |
-| 5 test cases | [Open the demo panel](https://pradeepk13-designer.github.io/seatsure/?demo=1) |
-| 3 key UX screens | [See the screens](https://pradeepk13-designer.github.io/seatsure/design/) |
-| Demo video | To be added |
-| AI workflow | [docs/ai-workflow.md](docs/ai-workflow.md) |
+> Concept prototype, not affiliated with Meta or BookMyShow. All AI output, data and payments are mocked.
 
 ## The problem
 
@@ -94,7 +87,9 @@ Your choice to save preferences is stored only in your browser. There is no trac
 
 ## Documents
 
+- [Handoff file](docs/HANDOFF.md): everything about the build in one place
 - [AI workflow log](docs/ai-workflow.md)
+- [Screenshots](docs/screenshots/)
 - [Project brief](AGENTS.md)
 - AI PRD (PDF): to be added
 - PRD v1 and @ai-prd review: to be added
@@ -109,5 +104,5 @@ Your choice to save preferences is stored only in your browser. There is no trac
 | `js/data.js` | Movies, theatres, seat maps and preferences |
 | `js/mockAi.js` | Understanding asks, finding shows, picking seats and the test cases |
 | `js/app.js` | Screens, buttons, payment rule and demo panel |
-| `docs/ai-workflow.md` | Prompts used and what changed |
+| `docs/` | Handoff file, AI workflow log and screenshots |
 | `AGENTS.md`, `CLAUDE.md` | The brief the AI tools followed |
