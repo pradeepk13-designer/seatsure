@@ -8,6 +8,7 @@ const THINKING_STEP_MS = 500;
 const HOLD_MS = 5 * 60 * 1000;
 const PAYMENT_MS = 1200;
 const MAX_SEAT_CHOICES = 6;
+const REMINDER_LEAD_MINUTES = 120;
 const SUGGESTIONS = [
   'Book 2 seats for Monsoon Heist this Saturday evening',
   '2 tickets for Orbit 9 tomorrow evening',
@@ -24,6 +25,9 @@ const state = {
   draft: null, // unsaved changes while editing
   edited: false, // true once the user has changed the offer
   payment: null, // set only after pay() succeeds
+  ticket: null, // { id, reminder } once booked
+  share: 'ask', // ask, choose, shared, declined
+  sharedWith: null, // contact id, set only after the user taps that contact
   message: '', // shown on the message screen
   holdEndsAt: null, // when the held seats are released
 };
@@ -225,17 +229,78 @@ function processingScreen() {
     <div class="bubble muse"><ul class="steps"><li class="active"><span aria-hidden="true">•</span> Paying ${rupees(state.booking.price.total)} and booking your seats</li></ul></div>`;
 }
 
-// TEMPORARY: Step 7 replaces this with the ticket, wallet, reminder and share prompt.
 function bookedScreen() {
   const b = state.booking;
+  const theatre = theatreById(b.theatre);
+  const { id, reminder } = state.ticket;
   return `
-    <h1 class="chat-title" tabindex="-1">Muse</h1>
-    <div class="bubble muse">
-      <p><strong>Booked.</strong> ${esc(movieById(b.movie).title)}, ${formatDate(b.date)}, ${formatTime(b.time)}, seats ${b.seats.join(' and ')}.</p>
-      <p>Paid ${rupees(state.payment.amount)} (mock payment, no real money).</p>
-    </div>
-    <p class="quiet">The ticket arrives in Step 7.</p>
-    ${askAgain()}`;
+    <h1 tabindex="-1">You're booked</h1>
+    <p>Paid ${rupees(state.payment.amount)}. This is a mock payment, so no real money moved.</p>
+    <section class="card ticket" aria-label="Your ticket">
+      <h2>${esc(movieById(b.movie).title)}</h2>
+      <p>${formatDate(b.date)}, ${formatTime(b.time)}</p>
+      <p>${esc(theatre.name)}, ${esc(theatre.area)}</p>
+      <p class="ticket-seats">${SEAT_TYPES[b.seatType].label} ${b.seats.join(' and ')}</p>
+      <div class="ticket-code">
+        ${sampleQr(id)}
+        <p>Booking ${id}<br><span class="quiet">Sample QR code, not scannable</span></p>
+      </div>
+    </section>
+    <ul class="done-list">
+      <li><span aria-hidden="true">✓</span> Added to Wallet</li>
+      ${reminder
+    ? `<li><span aria-hidden="true">✓</span> Reminder set for ${formatTime(reminder)}, 2 hours before</li>`
+    : '<li><span aria-hidden="true">•</span> No reminder set, because your show starts within 2 hours</li>'}
+    </ul>
+    <div class="bottom-bar" id="share" tabindex="-1">${sharePrompt()}</div>`;
+}
+
+const coViewer = () => CONTACTS.find((c) => c.id === state.prefs.coViewer);
+// Everyone the co-viewer's name could mean, such as "Rahul" and "Rahul K".
+const possibleCoViewers = () => CONTACTS.filter((c) => c.name.split(' ')[0] === coViewer().name.split(' ')[0]);
+
+function sharePrompt() {
+  const again = '<button type="button" class="button" data-action="home">Book something else</button>';
+  if (!state.prefs) return again; // Without consent, Muse doesn't know who to suggest.
+  if (state.share === 'ask') {
+    return `
+      <p><strong>Share with ${esc(coViewer().name)} on WhatsApp?</strong></p>
+      <div class="button-pair">
+        <button type="button" class="button dark" data-action="share">Share</button>
+        <button type="button" class="button" data-action="declineShare">Not now</button>
+      </div>`;
+  }
+  if (state.share === 'choose') {
+    return `
+      <p><strong>Which ${esc(coViewer().name)}?</strong></p>
+      <div class="button-pair">
+        ${possibleCoViewers().map((c) => `<button type="button" class="button" data-contact="${c.id}">${esc(c.name)}</button>`).join('')}
+      </div>
+      <button type="button" class="button" data-action="declineShare">Don't share</button>`;
+  }
+  const outcome = state.share === 'shared'
+    ? `Shared with ${esc(CONTACTS.find((c) => c.id === state.sharedWith).name)}. This is a mock, so nothing was sent.`
+    : 'Okay, I didn\'t share your ticket.';
+  return `<p>${outcome}</p>${again}`;
+}
+
+// Draws a pattern that looks like a QR code. The same booking always gives the same pattern.
+function sampleQr(id) {
+  const size = 21;
+  let seed = [...id].reduce((total, c) => (total * 31 + c.charCodeAt(0)) % 2147483647, 7);
+  const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  const inCorner = (x, y) => (x < 8 && y < 8) || (x > size - 9 && y < 8) || (x < 8 && y > size - 9);
+  let squares = '';
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (!inCorner(x, y) && random() < 0.5) squares += `M${x} ${y}h1v1h-1z`;
+    }
+  }
+  const corner = (x, y) => `<path d="M${x} ${y}h7v7h-7z M${x + 1} ${y + 1}v5h5v-5z M${x + 2} ${y + 2}h3v3h-3z" fill-rule="evenodd"/>`;
+  return `
+    <svg class="qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="Sample QR code" shape-rendering="crispEdges">
+      <path d="${squares}"/>${corner(0, 0)}${corner(size - 7, 0)}${corner(0, size - 7)}
+    </svg>`;
 }
 
 function messageScreen() {
@@ -349,7 +414,46 @@ async function confirmYes() {
   goTo('processing'); // Leaves the card first, so a second tap cannot pay twice.
   // GOVERNANCE: pay only from confirmYes()
   state.payment = await pay(totalShown);
+  issueTicket();
   goTo('booked');
+}
+
+// ---------- After booking ----------
+
+function issueTicket() {
+  state.ticket = {
+    id: `SS${String(Math.floor(Math.random() * 1000000)).padStart(6, '0')}`,
+    reminder: reminderTime(state.booking),
+  };
+  state.share = 'ask';
+  state.sharedWith = null;
+}
+
+// Two hours before the show, or null if that time has already passed.
+function reminderTime(booking, now = new Date()) {
+  const minutes = toMinutes(booking.time) - REMINDER_LEAD_MINUTES;
+  const minutesNow = now.getHours() * 60 + now.getMinutes();
+  if (booking.date === toDateKey(now) && minutes <= minutesNow) return null;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function updateShare(step) {
+  state.share = step;
+  document.getElementById('share').innerHTML = sharePrompt();
+  document.getElementById('share').focus();
+}
+
+// Two contacts have similar names, so ask which one instead of guessing.
+function startShare() {
+  const people = possibleCoViewers();
+  if (people.length > 1) updateShare('choose');
+  else shareTicket(people[0].id);
+}
+
+// GOVERNANCE: runs only after the user agrees to share with this contact. Nothing is really sent.
+function shareTicket(contactId) {
+  state.sharedWith = contactId;
+  updateShare('shared');
 }
 
 // ---------- Cancel ----------
@@ -448,12 +552,15 @@ const ACTIONS = {
   saveEdit,
   discardEdit: () => goTo('card'),
   cancel: cancelBooking,
+  share: startShare,
+  declineShare: () => updateShare('declined'),
 };
 
 app.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.dataset.suggestion) askMuse(button.dataset.suggestion);
+  else if (button.dataset.contact) shareTicket(button.dataset.contact);
   else if (button.dataset.action) ACTIONS[button.dataset.action]();
 });
 

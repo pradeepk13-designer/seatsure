@@ -167,3 +167,15 @@ button { cursor: pointer; }
 .legend { display: flex; justify-content: center; gap: 16px; margin-top: 10px; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 @media (max-width: 359px) { .seat { width: 16px; height: 16px; line-height: 14px; } .seat-row b { line-height: 16px; } }
+
+/* Ticket */
+.ticket { margin-top: 16px; }
+.ticket h2 { margin: 0 0 4px; }
+.ticket p { margin: 0; }
+.ticket-seats { color: var(--red); font-size: 20px; font-weight: 700; }
+.ticket-code { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 2px dashed var(--line); }
+.qr { flex: none; width: 112px; height: 112px; }
+.done-list { margin: 0 0 24px; padding: 0; list-style: none; }
+.done-list li { padding: 6px 0; }
+.done-list span { font-weight: 700; }
+#share:focus { outline: none; } /* focused by script for screen readers, not a control */

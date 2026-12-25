@@ -9,6 +9,7 @@
 - **Step 4, home:** "Do step 4, then stop: consent screen, Ask Muse box, 3 chips and the thinking state."
 - **Step 5, confirmation card:** "Do step 5, then stop: details, seat map, price, timer."
 - **Step 6, actions:** "Do step 6, then stop: Yes, Edit and Cancel, with pay() only from the Yes button."
+- **Step 7, success:** "Do step 7, then stop: ticket with QR, wallet, reminder, and a share prompt that asks first."
 
 ## What I changed
 
@@ -24,3 +25,4 @@
 - **Step 4:** Replaced the temporary page with the consent screen, home screen and a 1.5-second thinking state. Saying "Not now" still lets people use Muse, just without saved preferences. Replies are plain text until the confirmation card arrives in Step 5.
 - **Step 5:** Added the confirmation card with booking details, seat map, price breakdown and a 5-minute hold timer. Leaving the card releases the hold. Yes, Edit and Cancel come in Step 6.
 - **Step 6:** Added Yes, Edit and Cancel. The mock `pay()` is called only from `confirmYes()`. Edit changes theatre, time, seat type or seats, then returns to the card for a fresh Yes. The total and buttons stay fixed at the bottom of the screen.
+- **Step 7:** Added the ticket with a sample QR code, wallet and reminder confirmations, and the share prompt. Muse asks before sharing, then asks "Which Rahul?" because two contacts match. Without saved preferences there is no share prompt, because Muse has no saved contact.
