@@ -5,6 +5,7 @@ const app = document.getElementById('app');
 const CONSENT_KEY = 'seatsure.consent';
 const THINKING_STEPS = ['Reading your ask', 'Checking shows', 'Looking for 2 seats together'];
 const THINKING_STEP_MS = 500;
+const HOLD_MS = 5 * 60 * 1000;
 const SUGGESTIONS = [
   'Book 2 seats for Monsoon Heist this Saturday evening',
   '2 tickets for Orbit 9 tomorrow evening',
@@ -12,18 +13,25 @@ const SUGGESTIONS = [
 ];
 
 const state = {
-  screen: 'consent', // consent, home, thinking, reply
+  screen: 'consent', // consent, home, thinking, card, reply
   prefs: null, // saved preferences, or null without consent
   askText: '',
   stepsDone: 0,
   plan: null, // the latest result from planBooking()
+  booking: null, // what the confirmation card shows
+  holdEndsAt: null, // when the held seats are released
 };
 let thinkingTimer = null;
+let holdTimer = null;
 
 // ---------- Helpers ----------
 
 function esc(text) {
   return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function rupees(amount) {
+  return `₹${amount.toLocaleString('en-IN')}`;
 }
 
 // Storage can be blocked, for example in private browsing. The app still works without it.
@@ -102,26 +110,70 @@ function thinkingScreen() {
     <div class="bubble muse"><ul class="steps">${steps}</ul></div>`;
 }
 
-// TEMPORARY: a plain text reply. Step 5 adds the confirmation card, Step 8 the question screen.
+function seatMap(booking) {
+  const rows = Object.entries(SEAT_MAPS[booking.seatMap]).map(([row, seats]) => {
+    let number = 0;
+    const cells = seats.split('').map((seat) => {
+      if (seat === ' ') return '<i class="aisle"></i>';
+      number += 1;
+      if (booking.seats.includes(`${row}${number}`)) return '<i class="seat yours">✓</i>';
+      return seat === 'x' ? '<i class="seat sold">×</i>' : '<i class="seat"></i>';
+    }).join('');
+    return `<div class="seat-row"><b>${row}</b>${cells}<b></b></div>`;
+  }).join('');
+  return `
+    <div class="seat-map" role="img" aria-label="Seat map. Your seats, ${booking.seats.join(' and ')}, are next to each other.">
+      <div class="cinema-screen">Screen</div>
+      ${rows}
+      <div class="legend">
+        <span><i class="seat yours">✓</i> Yours</span>
+        <span><i class="seat"></i> Free</span>
+        <span><i class="seat sold">×</i> Sold</span>
+      </div>
+    </div>`;
+}
+
+function cardScreen() {
+  const b = state.booking;
+  const movie = movieById(b.movie);
+  const theatre = theatreById(b.theatre);
+  const seat = SEAT_TYPES[b.seatType];
+  const notices = state.plan.notices.map((n) => `<p>${esc(n)}</p>`).join('');
+  return `
+    <h1 class="chat-title" tabindex="-1">Muse</h1>
+    <p class="bubble user">${esc(state.askText)}</p>
+    <div class="bubble muse">${notices}<p>I found 2 ${seat.label} seats together. Is this right?</p></div>
+    <section class="card" aria-label="Booking to confirm">
+      <p class="hold" id="hold">${holdText()}</p>
+      <h2>${esc(movie.title)}</h2>
+      <p class="quiet">${movie.language}, ${movie.genre}</p>
+      <dl class="details">
+        <div><dt>Theatre</dt><dd>${esc(theatre.name)}, ${esc(theatre.area)}</dd></div>
+        <div><dt>Date</dt><dd>${formatDate(b.date)}</dd></div>
+        <div><dt>Time</dt><dd>${formatTime(b.time)}</dd></div>
+        <div><dt>Seats</dt><dd>${seat.label} ${b.seats.join(' and ')}</dd></div>
+      </dl>
+      ${seatMap(b)}
+      <dl class="details price">
+        <div><dt>${SEATS_PER_BOOKING} tickets at ${rupees(seat.price)}</dt><dd>${rupees(b.price.tickets)}</dd></div>
+        <div><dt>Convenience fee, ${SEATS_PER_BOOKING} at ${rupees(CONVENIENCE_FEE)}</dt><dd>${rupees(b.price.fees)}</dd></div>
+        <div class="total"><dt>Total</dt><dd>${rupees(b.price.total)}</dd></div>
+      </dl>
+    </section>
+    <p class="quiet">Yes, Edit and Cancel arrive in Step 6. Nothing is booked.</p>
+    <div class="actions"><button type="button" class="button" data-action="home">Ask something else</button></div>`;
+}
+
+// TEMPORARY: Step 8 turns questions into their own screen with tappable answers.
 function replyScreen() {
   const { plan } = state;
-  let reply = plan.message;
-  let next = '';
-  if (plan.kind === 'offer') {
-    const b = plan.booking;
-    reply = `I found 2 ${SEAT_TYPES[b.seatType].label.toLowerCase()} seats together for ${movieById(b.movie).title}: `
-      + `${b.seats.join(' and ')}, ${formatDate(b.date)}, ${formatTime(b.time)} at ${theatreById(b.theatre).name}.`;
-    next = 'The confirmation card arrives in Step 5. Nothing is booked.';
-  } else if (plan.kind === 'question') {
-    reply = plan.question;
-    next = 'The tappable answers arrive in Step 8.';
-  }
+  const isQuestion = plan.kind === 'question';
   const notices = (plan.notices || []).map((n) => `<p>${esc(n)}</p>`).join('');
   return `
     <h1 class="chat-title" tabindex="-1">Muse</h1>
     <p class="bubble user">${esc(state.askText)}</p>
-    <div class="bubble muse">${notices}<p>${esc(reply)}</p></div>
-    ${next ? `<p class="quiet">${next}</p>` : ''}
+    <div class="bubble muse">${notices}<p>${esc(isQuestion ? plan.question : plan.message)}</p></div>
+    ${isQuestion ? '<p class="quiet">The tappable answers arrive in Step 8.</p>' : ''}
     <div class="actions"><button type="button" class="button" data-action="home">Ask something else</button></div>`;
 }
 
@@ -133,6 +185,7 @@ const SCREENS = {
   consent: consentScreen,
   home: homeScreen,
   thinking: thinkingScreen,
+  card: cardScreen,
   reply: replyScreen,
 };
 
@@ -143,6 +196,7 @@ function render() {
 // Shows a new screen and moves focus to its heading, so screen readers announce it.
 function goTo(screen) {
   clearTimeout(thinkingTimer);
+  if (screen !== 'card') releaseHold();
   state.screen = screen;
   render();
   window.scrollTo(0, 0);
@@ -169,11 +223,45 @@ function askMuse(text) {
 function showNextStep() {
   state.stepsDone += 1;
   if (state.stepsDone === THINKING_STEPS.length) {
-    goTo('reply');
+    if (state.plan.kind === 'offer') showCard(state.plan.booking);
+    else goTo('reply');
     return;
   }
   render();
   thinkingTimer = setTimeout(showNextStep, THINKING_STEP_MS);
+}
+
+function showCard(booking) {
+  state.booking = booking;
+  startHold();
+  goTo('card');
+}
+
+// ---------- Seat hold ----------
+
+function startHold() {
+  clearInterval(holdTimer);
+  state.holdEndsAt = Date.now() + HOLD_MS;
+  holdTimer = setInterval(tickHold, 250);
+}
+
+function releaseHold() {
+  clearInterval(holdTimer);
+  state.holdEndsAt = null;
+}
+
+function holdText() {
+  const seconds = Math.max(0, Math.ceil((state.holdEndsAt - Date.now()) / 1000));
+  if (seconds === 0) return 'Hold expired. No booking, nothing charged.';
+  return `Seats held for ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+// Updates only the timer text, so the rest of the card stays still.
+function tickHold() {
+  const text = holdText();
+  const label = document.getElementById('hold');
+  if (label.textContent !== text) label.textContent = text;
+  if (Date.now() >= state.holdEndsAt) releaseHold();
 }
 
 const ACTIONS = {

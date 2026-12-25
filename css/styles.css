@@ -125,3 +125,25 @@ button { cursor: pointer; }
 .steps .active span { animation: pulse 0.8s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .steps .active span { animation: none; } }
+
+/* Confirmation card */
+.card { margin: 8px 0 16px; padding: 16px; border: 1px solid var(--charcoal); border-radius: var(--radius); background: #FFFFFF; }
+.card h2 { margin: 16px 0 0; color: var(--black); font-size: 22px; line-height: 1.2; }
+.hold { margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--blush); font-weight: 600; font-variant-numeric: tabular-nums; }
+.price .total { border-bottom: 0; font-size: 20px; font-weight: 700; }
+.price .total dt { color: var(--charcoal); }
+.price .total dd { color: var(--red); }
+
+/* Seat map */
+.seat-map { padding: 16px 0 8px; font-size: 12px; }
+.seat-map i { font-style: normal; }
+.cinema-screen { margin: 0 auto 10px; width: 70%; border-bottom: 3px solid var(--charcoal); color: var(--grey); text-align: center; }
+.seat-row { display: flex; justify-content: center; gap: 3px; margin-bottom: 3px; }
+.seat-row b { width: 14px; color: var(--grey); font-weight: 400; line-height: 20px; }
+.seat { display: inline-block; width: 20px; height: 20px; border: 1px solid var(--grey); border-radius: 4px; line-height: 18px; text-align: center; }
+.seat.sold { border-color: var(--line); background: var(--line); color: var(--grey); }
+.seat.yours { border-color: var(--red); background: var(--red); color: #FFFFFF; font-weight: 700; }
+.aisle { width: 10px; }
+.legend { display: flex; justify-content: center; gap: 16px; margin-top: 10px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 359px) { .seat { width: 16px; height: 16px; line-height: 14px; } .seat-row b { line-height: 16px; } }
