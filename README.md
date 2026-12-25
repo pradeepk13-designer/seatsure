@@ -2,6 +2,9 @@
 
 **Muse books your movie. You just say yes.**
 
+**Live app:** https://pradeepk13-designer.github.io/seatsure/  
+**Code:** https://github.com/pradeepk13-designer/seatsure
+
 SeatSure is a concept prototype of Meta's Muse agent booking 2 movie seats on BookMyShow. Pradeep Kumar (Cohort C46) built it for the Airtribe Product Management course, December 2026.
 
 > **Not affiliated with Meta or BookMyShow.** All AI output, movies, theatres and payments are mocked. No real money moves and no real messages are sent.
@@ -10,9 +13,9 @@ SeatSure is a concept prototype of Meta's Muse agent booking 2 movie seats on Bo
 
 | What | Where |
 |---|---|
-| Live app | Added when published |
-| 5 test cases | Live app with `?demo=1` at the end of the address |
-| 3 key UX screens | Live app with `design/` at the end of the address |
+| Live app | [Open the app](https://pradeepk13-designer.github.io/seatsure/) |
+| 5 test cases | [Open the demo panel](https://pradeepk13-designer.github.io/seatsure/?demo=1) |
+| 3 key UX screens | [See the screens](https://pradeepk13-designer.github.io/seatsure/design/) |
 | Demo video | To be added |
 | AI workflow | [docs/ai-workflow.md](docs/ai-workflow.md) |
 
