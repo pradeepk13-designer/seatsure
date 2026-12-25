@@ -12,6 +12,7 @@
 - **Step 7, success:** "Do step 7, then stop: ticket with QR, wallet, reminder, and a share prompt that asks first."
 - **Step 8, unsure:** "Do step 8, then stop: the one-question screen with tappable answers."
 - **Step 9, errors:** "Do step 9, then stop: seats sold out, payment failed, hold expired."
+- **Step 10, demo panel:** "Do step 10, then stop: 5 test cases with badges, plus the pay() code check."
 
 ## What I changed
 
@@ -30,3 +31,4 @@
 - **Step 7:** Added the ticket with a sample QR code, wallet and reminder confirmations, and the share prompt. Muse asks before sharing, then asks "Which Rahul?" because two contacts match. Without saved preferences there is no share prompt, because Muse has no saved contact.
 - **Step 8:** Added the question screen. Muse says why it is asking, offers tappable answers, then goes to the card. It never asks a second question; if something else is still missing, it picks the closest match and says so. Testing caught Muse calling a 5:00 PM show "the closest" when a closer one was on at another theatre; fixed.
 - **Step 9:** Added the three error states. Each says nothing was charged and offers a next step that returns to the card for a fresh Yes. Seats are checked before paying, so a sold-out show never reaches payment. Muse sends one reminder before the hold ends. A temporary `?try=` web address option triggers each error until the demo panel arrives in Step 10.
+- **Step 10:** Added the demo panel (`?demo=1` or the ⚙ button) with all 5 test cases, plus a sold-out version of test 4. Badges come from the real app state, and the panel never taps Yes. Removed the temporary `?try=` links. Governance check: `pay()` is called once in the code, inside `confirmYes()`, which only the Yes, book it button triggers.

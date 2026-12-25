@@ -39,7 +39,7 @@ body {
 }
 
 /* Text */
-h1 { margin: 0 0 8px; color: var(--black); font-size: 28px; line-height: 1.2; }
+h1 { margin: 0 0 8px; padding-right: 32px; color: var(--black); font-size: 28px; line-height: 1.2; }
 h1:focus { outline: none; } /* focused by script for screen readers, not a control */
 h2 { margin: 28px 0 8px; font-size: 16px; }
 p { margin: 0 0 8px; }
@@ -188,3 +188,28 @@ button { cursor: pointer; }
 .reminder { margin: 0; font-weight: 600; }
 .reminder:empty { margin-bottom: -8px; } /* closes the gap, but stays readable to screen readers */
 .bubble.error { border-color: var(--red); background: var(--blush); }
+
+/* Demo panel */
+[hidden] { display: none !important; }
+.gear { position: fixed; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; border: 0; background: none; color: var(--grey); font-size: 20px; }
+.demo {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: min(100%, 340px);
+  padding: 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: #FFFFFF;
+  font-size: 14px;
+}
+.demo-head { display: flex; align-items: center; justify-content: space-between; }
+.demo-head h2 { margin: 0; font-size: 20px; }
+.demo-list { margin: 0; padding: 0; list-style: none; }
+.demo-list li { padding: 12px 0; border-top: 1px solid var(--line); }
+.demo-list h3 { margin: 0 0 4px; font-size: 16px; }
+.demo-list p { margin: 0 0 4px; }
+.demo-run { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-weight: 600; }
+.badge { align-self: flex-start; margin: 0 0 12px; padding: 6px 12px; border: 1px solid var(--charcoal); border-radius: var(--radius); background: #FFFFFF; font-weight: 600; }

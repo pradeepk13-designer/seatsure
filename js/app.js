@@ -17,12 +17,9 @@ const SUGGESTIONS = [
   'A Tamil movie this Sunday',
 ];
 
-// TEMPORARY: add ?try=payment, ?try=soldout or ?try=expiry to see each error.
-// The demo panel in Step 10 replaces this.
-const TRY_ERROR = new URLSearchParams(window.location.search).get('try');
-
 const state = {
   screen: 'consent', // consent, home, thinking, question, card, edit, processing, booked, error, message
+  consent: null, // yes, no, or null if not asked yet
   prefs: null, // saved preferences, or null without consent
   askText: '',
   questionText: '', // what Muse asked, if it had to
@@ -41,7 +38,11 @@ const state = {
   simulate: null, // the mock problem to cause next: payment, soldout, expiry or null
   seatOverrides: {}, // show id to seat map id, when seats have changed since the search
   holdEndsAt: null, // when the held seats are released
-  reminded: false, // Muse sends one reminder per ask, never more
+  reminders: 0, // Muse sends one reminder per ask, never more
+  questionsAsked: 0, // never more than 1 per ask
+  charged: 0, // rupees charged for this ask
+  scenario: null, // the demo scenario being run
+  results: {}, // scenario id to running, passed or failed
 };
 let thinkingTimer = null;
 let holdTimer = null;
@@ -54,6 +55,13 @@ function esc(text) {
 
 function rupees(amount) {
   return `₹${amount.toLocaleString('en-IN')}`;
+}
+
+// Demo scenarios run as if it's 10 AM today, so every show is still ahead at any hour.
+function currentTime() {
+  const now = new Date();
+  if (state.scenario) now.setHours(10, 0, 0, 0);
+  return now;
 }
 
 // Storage can be blocked, for example in private browsing. The app still works without it.
@@ -314,7 +322,7 @@ function sampleQr(id) {
 // Every error says what happened, that nothing was charged, and what the user can do next.
 function errorScreen() {
   const b = state.booking;
-  const next = nextShowBooking(b, preferredRows(), state.seatOverrides);
+  const next = nextShowBooking(b, preferredRows(), state.seatOverrides, currentTime());
   const sameShow = otherSeatsBooking();
   const text = {
     payment: ['Payment failed', 'Nothing was charged and no booking was made.'],
@@ -392,7 +400,7 @@ const SCREENS = {
 };
 
 function render() {
-  app.innerHTML = SCREENS[state.screen]();
+  app.innerHTML = scenarioBadge() + SCREENS[state.screen]();
 }
 
 // Shows a new screen and moves focus to its heading, so screen readers announce it.
@@ -400,6 +408,8 @@ function goTo(screen) {
   clearTimeout(thinkingTimer);
   if (screen !== 'card' && screen !== 'edit') stopHold();
   state.screen = screen;
+  if (screen === 'question') state.questionsAsked += 1;
+  checkScenario();
   render();
   window.scrollTo(0, 0);
   app.querySelector('h1').focus();
@@ -408,19 +418,29 @@ function goTo(screen) {
 // ---------- Handlers ----------
 
 function setConsent(allowed) {
-  saveConsent(allowed ? 'yes' : 'no');
-  state.prefs = allowed ? DEFAULT_PREFERENCES : null;
+  state.consent = allowed ? 'yes' : 'no';
+  saveConsent(state.consent);
+  goHome();
+}
+
+// Ends any demo scenario and goes back to the user's own preferences.
+function goHome() {
+  state.scenario = null;
+  state.prefs = state.consent === 'yes' ? DEFAULT_PREFERENCES : null;
   goTo('home');
 }
 
-function askMuse(text) {
+function askMuse(text, scenario = null) {
   if (!text.trim()) return;
   state.askText = text.trim();
   state.questionText = '';
   state.answerText = '';
-  state.simulate = TRY_ERROR;
-  state.seatOverrides = {};
-  state.reminded = false;
+  state.scenario = scenario;
+  state.simulate = scenario ? scenario.simulate : null;
+  state.seatOverrides = scenario ? { ...scenario.seatOverrides } : {};
+  state.reminders = 0;
+  state.questionsAsked = 0;
+  state.charged = 0;
   think();
 }
 
@@ -432,7 +452,13 @@ function answerQuestion(option) {
 }
 
 function think(answer = null) {
-  state.plan = planBooking(state.askText, { prefs: state.prefs, answer, seatOverrides: state.seatOverrides });
+  state.plan = planBooking(state.askText, {
+    prefs: state.prefs,
+    answer,
+    assumeMovie: state.scenario ? state.scenario.assumeMovie : null,
+    seatOverrides: state.seatOverrides,
+    now: currentTime(),
+  });
   state.stepsDone = 0;
   goTo('thinking');
   thinkingTimer = setTimeout(showNextStep, THINKING_STEP_MS);
@@ -506,6 +532,7 @@ async function confirmYes() {
     return;
   }
   state.payment = payment;
+  state.charged += payment.amount;
   issueTicket();
   goTo('booked');
 }
@@ -552,7 +579,7 @@ function issueTicket() {
 }
 
 // Two hours before the show, or null if that time has already passed.
-function reminderTime(booking, now = new Date()) {
+function reminderTime(booking, now = currentTime()) {
   const minutes = toMinutes(booking.time) - REMINDER_LEAD_MINUTES;
   const minutesNow = now.getHours() * 60 + now.getMinutes();
   if (booking.date === toDateKey(now) && minutes <= minutesNow) return null;
@@ -591,7 +618,7 @@ const preferredRows = () => (state.prefs ? state.prefs.rows : []);
 // Shows of the same movie and day that still have 2 seats together.
 function editableShows() {
   const { movie, date } = state.booking;
-  return findShows({ movie, dates: [date] }).filter((s) => seatsForShow(s, 'recliner', [], state.seatOverrides));
+  return findShows({ movie, dates: [date] }, currentTime()).filter((s) => seatsForShow(s, 'recliner', [], state.seatOverrides));
 }
 
 // The best few pairs that do not overlap. The current pair is always listed.
@@ -663,7 +690,7 @@ function holdText() {
 const reminderIsDue = () => state.holdEndsAt - Date.now() <= Math.max(holdLength() / 5, 5000);
 
 function reminderText() {
-  return state.reminded && reminderIsDue() ? 'Still want these seats? I\'ll release them soon.' : '';
+  return state.reminders > 0 && reminderIsDue() ? 'Still want these seats? I\'ll release them soon.' : '';
 }
 
 // Updates only the timer text, so the rest of the card stays still.
@@ -673,8 +700,8 @@ function tickHold() {
   if (label.textContent !== text) label.textContent = text;
   if (Date.now() >= state.holdEndsAt) {
     showError('expired');
-  } else if (!state.reminded && state.screen === 'card' && reminderIsDue()) {
-    state.reminded = true;
+  } else if (state.reminders === 0 && state.screen === 'card' && reminderIsDue()) {
+    state.reminders += 1;
     document.getElementById('reminder').textContent = reminderText();
   }
 }
@@ -683,7 +710,7 @@ const ACTIONS = {
   allow: () => setConsent(true),
   decline: () => setConsent(false),
   preferences: () => goTo('consent'),
-  home: () => goTo('home'),
+  home: goHome,
   yes: confirmYes,
   edit: startEdit,
   saveEdit,
@@ -692,7 +719,7 @@ const ACTIONS = {
   retry: retryBooking,
   holdAgain,
   otherSeats: () => offerInstead(otherSeatsBooking(), 'Here are other seats together at the same show.'),
-  nextShow: () => offerInstead(nextShowBooking(state.booking, preferredRows(), state.seatOverrides), 'Here\'s the next show with 2 seats together.'),
+  nextShow: () => offerInstead(nextShowBooking(state.booking, preferredRows(), state.seatOverrides, currentTime()), 'Here\'s the next show with 2 seats together.'),
   share: startShare,
   declineShare: () => updateShare('declined'),
 };
@@ -715,11 +742,100 @@ app.addEventListener('submit', (event) => {
   askMuse(document.getElementById('ask').value);
 });
 
+// ---------- Demo panel ----------
+
+const demoPanel = document.getElementById('demo');
+const demoToggle = document.getElementById('demo-toggle');
+const RESULT_LABELS = { running: 'Running', passed: '✅ Passed', failed: '❌ Not passed' };
+
+function demoPanelContent() {
+  const cases = [...new Set(SCENARIOS.map((s) => s.testCase))];
+  // A test case counts once a version of it has passed and no version has failed.
+  const passedCases = cases.filter((n) => {
+    const results = SCENARIOS.filter((s) => s.testCase === n).map((s) => state.results[s.id]);
+    return results.includes('passed') && !results.includes('failed');
+  });
+  return `
+    <div class="demo-head">
+      <h2>Demo scenarios</h2>
+      <button type="button" class="link" data-demo="close">Close</button>
+    </div>
+    <p><strong>${passedCases.length} of ${cases.length} test cases passed</strong></p>
+    <ol class="demo-list">
+      ${SCENARIOS.map((s) => `
+        <li>
+          <h3>${s.id}. ${s.type}</h3>
+          <p>"${esc(s.ask)}"</p>
+          <p class="quiet">Expected: ${esc(s.expected)}</p>
+          <p><strong>To do:</strong> ${esc(s.todo)}</p>
+          <div class="demo-run">
+            <button type="button" class="button" data-run="${s.id}" aria-label="Run test case ${s.id}">Run</button>
+            <span>${RESULT_LABELS[state.results[s.id]] || 'Not run yet'}</span>
+          </div>
+        </li>`).join('')}
+    </ol>
+    <p class="quiet">Scenarios run as if it's 10 AM today, so they work at any hour.</p>`;
+}
+
+function showDemoPanel(open) {
+  demoPanel.hidden = !open;
+  demoToggle.setAttribute('aria-expanded', String(open));
+  if (open) demoPanel.innerHTML = demoPanelContent();
+}
+
+function refreshDemoPanel() {
+  if (demoPanel.hidden) return;
+  const { scrollTop } = demoPanel;
+  demoPanel.innerHTML = demoPanelContent();
+  demoPanel.scrollTop = scrollTop;
+}
+
+function runScenario(id) {
+  if (state.screen === 'processing') return; // Never interrupt a payment.
+  const scenario = SCENARIOS.find((s) => s.id === id);
+  state.prefs = scenario.usePrefs ? DEFAULT_PREFERENCES : null;
+  state.results[id] = 'running';
+  // On small screens the panel covers the app, so close it.
+  if (window.innerWidth < 1080) showDemoPanel(false);
+  askMuse(scenario.ask, scenario);
+  refreshDemoPanel();
+}
+
+// Called each time a screen opens. A scenario fails if the journey ends without the expected result.
+function checkScenario() {
+  const { scenario, results, screen } = state;
+  if (!scenario || results[scenario.id] !== 'running') return;
+  if (scenario.passed(state)) results[scenario.id] = 'passed';
+  else if (['booked', 'error', 'message'].includes(screen)) results[scenario.id] = 'failed';
+  refreshDemoPanel();
+}
+
+function scenarioBadge() {
+  const { scenario, results } = state;
+  if (!scenario) return '';
+  const label = { running: 'running', passed: 'passed', failed: 'not passed' }[results[scenario.id]];
+  const icon = { running: '', passed: '✅ ', failed: '❌ ' }[results[scenario.id]];
+  return `<p class="badge" role="status">${icon}Test case ${scenario.testCase}: ${label}</p>`;
+}
+
+demoToggle.addEventListener('click', () => showDemoPanel(demoPanel.hidden));
+demoPanel.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.run) {
+    runScenario(button.dataset.run);
+  } else {
+    showDemoPanel(false);
+    demoToggle.focus();
+  }
+});
+
 // ---------- Start ----------
 
-const consent = loadConsent();
-if (consent) {
+state.consent = loadConsent();
+if (state.consent) {
   state.screen = 'home';
-  state.prefs = consent === 'yes' ? DEFAULT_PREFERENCES : null;
+  state.prefs = state.consent === 'yes' ? DEFAULT_PREFERENCES : null;
 }
 render();
+if (new URLSearchParams(window.location.search).get('demo') === '1') showDemoPanel(true);

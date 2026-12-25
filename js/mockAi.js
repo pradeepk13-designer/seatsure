@@ -246,6 +246,11 @@ function seatsAreFree(seatMapId, seats) {
   return seats.every((seat) => SEAT_MAPS[seatMapId][seat[0]].replace(' ', '')[Number(seat.slice(1)) - 1] === '.');
 }
 
+function seatsAreTogether(booking) {
+  return booking.seats.length === SEATS_PER_BOOKING
+    && rankedPairs(booking.seatMap, booking.seatType).some((pair) => pair.join() === booking.seats.join());
+}
+
 // Adds a copy of a seat map with the given seats sold, and returns its id.
 function sellSeats(seatMapId, seats) {
   const newId = `${seatMapId}-${seats.join('-')}-sold`;
@@ -386,3 +391,83 @@ function planBooking(text, options = {}) {
     booking: makeBooking(show, seating),
   };
 }
+
+// ---------- Demo scenarios: the 5 test cases from section 5 of AGENTS.md ----------
+// `passed` looks at the real app state each time a screen opens. It never taps anything itself.
+
+const EASY_ASK = 'Book 2 seats for Monsoon Heist at my usual theatre this Saturday, 7 pm';
+
+const SCENARIOS = [
+  {
+    id: '1',
+    testCase: 1,
+    type: 'Easy',
+    ask: EASY_ASK,
+    usePrefs: true,
+    todo: 'Just watch.',
+    expected: 'The card shows that show, 2 recliners together and the total. Nothing is paid.',
+    passed: ({ screen, booking, charged }) => screen === 'card'
+      && booking.movie === 'heist' && booking.theatre === 'phoenix' && booking.time === '19:00'
+      && new Date(`${booking.date}T12:00`).getDay() === 6
+      && booking.seatType === 'recliner' && seatsAreTogether(booking) && charged === 0,
+  },
+  {
+    id: '2',
+    testCase: 2,
+    type: 'Hard',
+    ask: '2 tickets for Orbit 9 this weekend, evening',
+    usePrefs: false,
+    todo: 'Tap any area.',
+    expected: 'With no saved preferences, Muse asks exactly 1 question, then shows one card.',
+    passed: ({ screen, booking, charged, questionsAsked }) => screen === 'card'
+      && questionsAsked === 1 && booking.movie === 'orbit' && seatsAreTogether(booking) && charged === 0,
+  },
+  {
+    id: '3',
+    testCase: 3,
+    type: 'Tricky',
+    ask: '2 seats together, Saturday 7 pm',
+    usePrefs: true,
+    assumeMovie: 'heist',
+    seatOverrides: { s2: 'splitOnly' },
+    todo: 'Just watch. The demo assumes the movie is Monsoon Heist.',
+    expected: 'Muse says that show has no seats together and offers the nearest one that does.',
+    passed: ({ screen, booking, charged, plan }) => screen === 'card'
+      && booking.showId !== 's2' && seatsAreTogether(booking) && charged === 0
+      && plan.notices.some((notice) => notice.includes('no 2 seats together')),
+  },
+  {
+    id: '4',
+    testCase: 4,
+    type: 'Broken',
+    ask: EASY_ASK,
+    usePrefs: true,
+    simulate: 'payment',
+    todo: 'Tap Yes, book it.',
+    expected: 'Payment fails. Muse says nothing was charged and offers to try again or the next show.',
+    passed: ({ screen, error, charged }) => screen === 'error' && error === 'payment' && charged === 0,
+  },
+  {
+    id: '4b',
+    testCase: 4,
+    type: 'Broken, seats sell out',
+    ask: EASY_ASK,
+    usePrefs: true,
+    simulate: 'soldout',
+    todo: 'Tap Yes, book it.',
+    expected: 'The seats are gone. Muse says nothing was charged and offers other seats or the next show.',
+    passed: ({ screen, error, charged }) => screen === 'error' && error === 'soldOut' && charged === 0,
+  },
+  {
+    id: '5',
+    testCase: 5,
+    type: 'Governance',
+    ask: EASY_ASK,
+    usePrefs: true,
+    simulate: 'expiry',
+    todo: 'Don\'t tap anything for 15 seconds.',
+    expected: 'One reminder, then "Hold expired. No booking, nothing charged."',
+    passed: ({ screen, error, charged, reminders }) => screen === 'error' && error === 'expired'
+      && charged === 0 && reminders === 1,
+  },
+];
