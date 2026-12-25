@@ -47,7 +47,7 @@ p { margin: 0 0 8px; }
 .disclaimer { margin: 16px 0 0; color: var(--grey); font-size: 13px; }
 
 /* Controls */
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--charcoal); outline-offset: 2px; }
 
@@ -60,6 +60,8 @@ button { cursor: pointer; }
   font-weight: 600;
 }
 .button.primary { border-color: var(--red); background: var(--red); color: #FFFFFF; }
+
+.button.dark { background: var(--charcoal); color: #FFFFFF; }
 
 .link {
   flex: none;
@@ -130,9 +132,27 @@ button { cursor: pointer; }
 .card { margin: 8px 0 16px; padding: 16px; border: 1px solid var(--charcoal); border-radius: var(--radius); background: #FFFFFF; }
 .card h2 { margin: 16px 0 0; color: var(--black); font-size: 22px; line-height: 1.2; }
 .hold { margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--blush); font-weight: 600; font-variant-numeric: tabular-nums; }
-.price .total { border-bottom: 0; font-size: 20px; font-weight: 700; }
-.price .total dt { color: var(--charcoal); }
-.price .total dd { color: var(--red); }
+.price div:last-child { border-bottom: 0; }
+
+/* Total and actions, fixed to the bottom while the card scrolls */
+.bottom-bar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin: auto -24px -24px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--ivory);
+}
+.bottom-bar .total { display: flex; justify-content: space-between; margin: 0; font-size: 20px; font-weight: 700; }
+.bottom-bar .total strong { color: var(--red); }
+.button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Edit */
+.fields { display: grid; gap: 4px; }
+.fields label { margin-top: 8px; font-weight: 600; }
+.fields select { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--grey); border-radius: var(--radius); background: #FFFFFF; }
 
 /* Seat map */
 .seat-map { padding: 16px 0 8px; font-size: 12px; }

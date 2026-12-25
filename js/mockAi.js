@@ -174,10 +174,10 @@ const closestTo = (target) => (a, b) =>
 
 // ---------- 3. Pick seats ----------
 
-// Returns adjacent seats such as ["F5", "F6"], or null. Never returns split seats.
-function pickSeats(seatMapId, seatType, preferredRows = []) {
+// Lists every free adjacent pair such as ["F5", "F6"], best first. Split seats are never included.
+function rankedPairs(seatMapId, seatType, preferredRows = []) {
   const typeRows = SEAT_TYPES[seatType].rows;
-  let best = null;
+  const pairs = [];
 
   typeRows.forEach((row, index) => {
     const blocks = SEAT_MAPS[seatMapId][row].split(' ');
@@ -191,20 +191,27 @@ function pickSeats(seatMapId, seatType, preferredRows = []) {
         if (block.slice(i, i + SEATS_PER_BOOKING).includes('x')) continue;
         const start = firstNumber + i;
         const score = rowScore + Math.abs(start + (SEATS_PER_BOOKING - 1) / 2 - centre);
-        if (!best || score < best.score) {
-          best = { score, seats: Array.from({ length: SEATS_PER_BOOKING }, (_, n) => `${row}${start + n}`) };
-        }
+        pairs.push({ score, seats: Array.from({ length: SEATS_PER_BOOKING }, (_, n) => `${row}${start + n}`) });
       }
       firstNumber += block.length;
     });
   });
-  return best ? best.seats : null;
+  return pairs.sort((x, y) => x.score - y.score).map((pair) => pair.seats);
+}
+
+// Returns the best adjacent pair, or null.
+function pickSeats(seatMapId, seatType, preferredRows = []) {
+  return rankedPairs(seatMapId, seatType, preferredRows)[0] || null;
 }
 
 function priceFor(seatType) {
   const tickets = SEAT_TYPES[seatType].price * SEATS_PER_BOOKING;
   const fees = CONVENIENCE_FEE * SEATS_PER_BOOKING;
   return { tickets, fees, total: tickets + fees };
+}
+
+function makeBooking(show, seating) {
+  return { showId: show.id, movie: show.movie, theatre: show.theatre, date: show.date, time: show.time, ...seating };
 }
 
 // Tries the wanted seat type first, then the other one.
@@ -337,6 +344,6 @@ function planBooking(text, options = {}) {
     kind: 'offer',
     ask,
     notices,
-    booking: { showId: show.id, movie: show.movie, theatre: show.theatre, date, time: show.time, ...seating },
+    booking: makeBooking(show, seating),
   };
 }

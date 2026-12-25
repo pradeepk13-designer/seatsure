@@ -6,6 +6,8 @@ const CONSENT_KEY = 'seatsure.consent';
 const THINKING_STEPS = ['Reading your ask', 'Checking shows', 'Looking for 2 seats together'];
 const THINKING_STEP_MS = 500;
 const HOLD_MS = 5 * 60 * 1000;
+const PAYMENT_MS = 1200;
+const MAX_SEAT_CHOICES = 6;
 const SUGGESTIONS = [
   'Book 2 seats for Monsoon Heist this Saturday evening',
   '2 tickets for Orbit 9 tomorrow evening',
@@ -13,12 +15,16 @@ const SUGGESTIONS = [
 ];
 
 const state = {
-  screen: 'consent', // consent, home, thinking, card, reply
+  screen: 'consent', // consent, home, thinking, card, edit, processing, booked, message, reply
   prefs: null, // saved preferences, or null without consent
   askText: '',
   stepsDone: 0,
   plan: null, // the latest result from planBooking()
   booking: null, // what the confirmation card shows
+  draft: null, // unsaved changes while editing
+  edited: false, // true once the user has changed the offer
+  payment: null, // set only after pay() succeeds
+  message: '', // shown on the message screen
   holdEndsAt: null, // when the held seats are released
 };
 let thinkingTimer = null;
@@ -133,16 +139,36 @@ function seatMap(booking) {
     </div>`;
 }
 
+function priceRows(booking) {
+  const seat = SEAT_TYPES[booking.seatType];
+  return `
+    <dl class="details price">
+      <div><dt>${SEATS_PER_BOOKING} tickets at ${rupees(seat.price)}</dt><dd>${rupees(booking.price.tickets)}</dd></div>
+      <div><dt>Convenience fee, ${SEATS_PER_BOOKING} at ${rupees(CONVENIENCE_FEE)}</dt><dd>${rupees(booking.price.fees)}</dd></div>
+    </dl>`;
+}
+
+// Stays at the bottom of the screen, so the total is always next to the button that agrees to it.
+function bottomBar(booking, buttons) {
+  return `
+    <div class="bottom-bar">
+      <p class="total"><span>Total</span> <strong>${rupees(booking.price.total)}</strong></p>
+      ${buttons}
+    </div>`;
+}
+
 function cardScreen() {
   const b = state.booking;
   const movie = movieById(b.movie);
   const theatre = theatreById(b.theatre);
   const seat = SEAT_TYPES[b.seatType];
-  const notices = state.plan.notices.map((n) => `<p>${esc(n)}</p>`).join('');
+  const messages = state.edited
+    ? ['I updated your booking. Is this right?']
+    : [...state.plan.notices, `I found 2 ${seat.label} seats together. Is this right?`];
   return `
     <h1 class="chat-title" tabindex="-1">Muse</h1>
     <p class="bubble user">${esc(state.askText)}</p>
-    <div class="bubble muse">${notices}<p>I found 2 ${seat.label} seats together. Is this right?</p></div>
+    <div class="bubble muse">${messages.map((m) => `<p>${esc(m)}</p>`).join('')}</div>
     <section class="card" aria-label="Booking to confirm">
       <p class="hold" id="hold">${holdText()}</p>
       <h2>${esc(movie.title)}</h2>
@@ -154,14 +180,73 @@ function cardScreen() {
         <div><dt>Seats</dt><dd>${seat.label} ${b.seats.join(' and ')}</dd></div>
       </dl>
       ${seatMap(b)}
-      <dl class="details price">
-        <div><dt>${SEATS_PER_BOOKING} tickets at ${rupees(seat.price)}</dt><dd>${rupees(b.price.tickets)}</dd></div>
-        <div><dt>Convenience fee, ${SEATS_PER_BOOKING} at ${rupees(CONVENIENCE_FEE)}</dt><dd>${rupees(b.price.fees)}</dd></div>
-        <div class="total"><dt>Total</dt><dd>${rupees(b.price.total)}</dd></div>
-      </dl>
+      ${priceRows(b)}
     </section>
-    <p class="quiet">Yes, Edit and Cancel arrive in Step 6. Nothing is booked.</p>
-    <div class="actions"><button type="button" class="button" data-action="home">Ask something else</button></div>`;
+    ${bottomBar(b, `
+      <button type="button" class="button primary" data-action="yes">Yes, book it</button>
+      <div class="button-pair">
+        <button type="button" class="button" data-action="edit">Edit</button>
+        <button type="button" class="button" data-action="cancel">Cancel</button>
+      </div>`)}`;
+}
+
+function editScreen() {
+  const d = state.draft;
+  const shows = editableShows();
+  const theatreIds = [...new Set(shows.map((s) => s.theatre))];
+  const times = shows.filter((s) => s.theatre === d.theatre);
+  const types = Object.keys(SEAT_TYPES).filter((type) => pickSeats(d.seatMap, type));
+  const select = (id, label, options, selected) => `
+    <label for="${id}">${label}</label>
+    <select id="${id}" data-edit="${id}">
+      ${options.map(([value, text]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${esc(text)}</option>`).join('')}
+    </select>`;
+  return `
+    <h1 class="chat-title" tabindex="-1">Edit booking</h1>
+    <p class="hold" id="hold">${holdText()}</p>
+    <h2>${esc(movieById(d.movie).title)}, ${formatDate(d.date)}</h2>
+    <div class="fields">
+      ${select('theatre', 'Theatre', theatreIds.map((id) => [id, `${theatreById(id).name}, ${theatreById(id).area}`]), d.theatre)}
+      ${select('show', 'Show time', times.map((s) => [s.id, formatTime(s.time)]), d.showId)}
+      ${select('seatType', 'Seat type', types.map((type) => [type, `${SEAT_TYPES[type].label}, ${rupees(SEAT_TYPES[type].price)} each`]), d.seatType)}
+      ${select('seats', 'Seats, always together', seatChoices(d).map((seats) => [seats.join(), seats.join(' and ')]), d.seats.join())}
+    </div>
+    ${seatMap(d)}
+    ${priceRows(d)}
+    ${bottomBar(d, `
+      <button type="button" class="button dark" data-action="saveEdit">Update booking</button>
+      <button type="button" class="button" data-action="discardEdit">Go back without changes</button>`)}`;
+}
+
+function processingScreen() {
+  return `
+    <h1 class="chat-title" tabindex="-1">Muse</h1>
+    <p class="bubble user">Yes, book it</p>
+    <div class="bubble muse"><ul class="steps"><li class="active"><span aria-hidden="true">•</span> Paying ${rupees(state.booking.price.total)} and booking your seats</li></ul></div>`;
+}
+
+// TEMPORARY: Step 7 replaces this with the ticket, wallet, reminder and share prompt.
+function bookedScreen() {
+  const b = state.booking;
+  return `
+    <h1 class="chat-title" tabindex="-1">Muse</h1>
+    <div class="bubble muse">
+      <p><strong>Booked.</strong> ${esc(movieById(b.movie).title)}, ${formatDate(b.date)}, ${formatTime(b.time)}, seats ${b.seats.join(' and ')}.</p>
+      <p>Paid ${rupees(state.payment.amount)} (mock payment, no real money).</p>
+    </div>
+    <p class="quiet">The ticket arrives in Step 7.</p>
+    ${askAgain()}`;
+}
+
+function messageScreen() {
+  return `
+    <h1 class="chat-title" tabindex="-1">Muse</h1>
+    <div class="bubble muse"><p>${esc(state.message)}</p></div>
+    ${askAgain()}`;
+}
+
+function askAgain() {
+  return '<div class="actions"><button type="button" class="button" data-action="home">Ask something else</button></div>';
 }
 
 // TEMPORARY: Step 8 turns questions into their own screen with tappable answers.
@@ -174,7 +259,7 @@ function replyScreen() {
     <p class="bubble user">${esc(state.askText)}</p>
     <div class="bubble muse">${notices}<p>${esc(isQuestion ? plan.question : plan.message)}</p></div>
     ${isQuestion ? '<p class="quiet">The tappable answers arrive in Step 8.</p>' : ''}
-    <div class="actions"><button type="button" class="button" data-action="home">Ask something else</button></div>`;
+    ${askAgain()}`;
 }
 
 function disclaimer() {
@@ -186,6 +271,10 @@ const SCREENS = {
   home: homeScreen,
   thinking: thinkingScreen,
   card: cardScreen,
+  edit: editScreen,
+  processing: processingScreen,
+  booked: bookedScreen,
+  message: messageScreen,
   reply: replyScreen,
 };
 
@@ -196,7 +285,7 @@ function render() {
 // Shows a new screen and moves focus to its heading, so screen readers announce it.
 function goTo(screen) {
   clearTimeout(thinkingTimer);
-  if (screen !== 'card') releaseHold();
+  if (screen !== 'card' && screen !== 'edit') stopHold();
   state.screen = screen;
   render();
   window.scrollTo(0, 0);
@@ -233,7 +322,93 @@ function showNextStep() {
 
 function showCard(booking) {
   state.booking = booking;
+  state.edited = false;
+  state.payment = null;
   startHold();
+  goTo('card');
+}
+
+function showMessage(message) {
+  state.message = message;
+  goTo('message');
+}
+
+// ---------- Yes ----------
+
+// Mock payment. It only waits, then reports success. No real money moves.
+function pay(amount) {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve({ amount }), PAYMENT_MS);
+  });
+}
+
+// Runs only when the user taps "Yes, book it" on a card whose seats are still held.
+async function confirmYes() {
+  if (state.screen !== 'card' || !state.holdEndsAt || Date.now() >= state.holdEndsAt) return;
+  const totalShown = state.booking.price.total;
+  goTo('processing'); // Leaves the card first, so a second tap cannot pay twice.
+  // GOVERNANCE: pay only from confirmYes()
+  state.payment = await pay(totalShown);
+  goTo('booked');
+}
+
+// ---------- Cancel ----------
+
+function cancelBooking() {
+  showMessage('No booking made, nothing charged. I released your seats.');
+}
+
+// ---------- Edit ----------
+
+const preferredRows = () => (state.prefs ? state.prefs.rows : []);
+
+// Shows of the same movie and day that still have 2 seats together.
+function editableShows() {
+  const { movie, date } = state.booking;
+  return findShows({ movie, dates: [date] }).filter((s) => pickSeats(s.seats, 'classic') || pickSeats(s.seats, 'recliner'));
+}
+
+// The best few pairs that do not overlap. The current pair is always listed.
+function seatChoices(booking) {
+  const choices = [booking.seats];
+  rankedPairs(booking.seatMap, booking.seatType, preferredRows()).forEach((pair) => {
+    const overlaps = choices.some((chosen) => chosen.some((seat) => pair.includes(seat)));
+    if (!overlaps && choices.length < MAX_SEAT_CHOICES) choices.push(pair);
+  });
+  return choices.sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+}
+
+function startEdit() {
+  state.draft = state.booking;
+  goTo('edit');
+}
+
+function changeDraft(field, value) {
+  const d = state.draft;
+  const moveTo = (show) => makeBooking(show, seatsForShow(show, d.seatType, preferredRows(), {}));
+  if (field === 'theatre') {
+    const shows = editableShows().filter((s) => s.theatre === value);
+    state.draft = moveTo(shows.sort(closestTo(toMinutes(d.time)))[0]);
+  } else if (field === 'show') {
+    state.draft = moveTo(editableShows().find((s) => s.id === value));
+  } else if (field === 'seatType') {
+    state.draft = { ...d, seatType: value, seats: pickSeats(d.seatMap, value, preferredRows()), price: priceFor(value) };
+  } else if (field === 'seats') {
+    state.draft = { ...d, seats: value.split(',') };
+  }
+  render();
+  document.getElementById(field).focus();
+}
+
+// Goes back to the card, so any change still needs a fresh Yes.
+function saveEdit() {
+  const before = state.booking;
+  const after = state.draft;
+  if (before.showId !== after.showId || before.seats.join() !== after.seats.join()) {
+    state.booking = after;
+    state.edited = true;
+    startHold(); // New seats get a new hold.
+  }
   goTo('card');
 }
 
@@ -245,14 +420,13 @@ function startHold() {
   holdTimer = setInterval(tickHold, 250);
 }
 
-function releaseHold() {
+function stopHold() {
   clearInterval(holdTimer);
   state.holdEndsAt = null;
 }
 
 function holdText() {
   const seconds = Math.max(0, Math.ceil((state.holdEndsAt - Date.now()) / 1000));
-  if (seconds === 0) return 'Hold expired. No booking, nothing charged.';
   return `Seats held for ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
@@ -261,7 +435,7 @@ function tickHold() {
   const text = holdText();
   const label = document.getElementById('hold');
   if (label.textContent !== text) label.textContent = text;
-  if (Date.now() >= state.holdEndsAt) releaseHold();
+  if (Date.now() >= state.holdEndsAt) showMessage('Hold expired. No booking, nothing charged.');
 }
 
 const ACTIONS = {
@@ -269,6 +443,11 @@ const ACTIONS = {
   decline: () => setConsent(false),
   preferences: () => goTo('consent'),
   home: () => goTo('home'),
+  yes: confirmYes,
+  edit: startEdit,
+  saveEdit,
+  discardEdit: () => goTo('card'),
+  cancel: cancelBooking,
 };
 
 app.addEventListener('click', (event) => {
@@ -276,6 +455,10 @@ app.addEventListener('click', (event) => {
   if (!button) return;
   if (button.dataset.suggestion) askMuse(button.dataset.suggestion);
   else if (button.dataset.action) ACTIONS[button.dataset.action]();
+});
+
+app.addEventListener('change', (event) => {
+  if (event.target.dataset.edit) changeDraft(event.target.dataset.edit, event.target.value);
 });
 
 app.addEventListener('submit', (event) => {
