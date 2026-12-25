@@ -1,0 +1,16 @@
+# AI workflow
+
+## Prompt log
+
+- **Step 0, plan:** "Read CLAUDE.md, summarise it, propose a build plan with checkpoints, and list anything unclear. Do not code until I approve."
+- **Step 1, setup:** "Go." Approved the plan, a new `seatsure` subfolder and the suggested defaults.
+
+## What I changed
+
+- **Step 0:** No code. Defaults agreed:
+  - Use the fictional name "Cineplex Phoenix" instead of "PVR Phoenix".
+  - Test 2: ask only about area, pick Saturday and show the date on the card.
+  - Test 3: assume Monsoon Heist, because the ask names no movie.
+  - Test 4: Retry returns to the card and needs a fresh Yes.
+  - Test 5: shorten the hold to about 15 seconds in the demo and say so on screen.
+- **Step 1:** Created the folder structure, starter files, README and git repo. The AI PRD PDF still needs to be added to `docs/`.

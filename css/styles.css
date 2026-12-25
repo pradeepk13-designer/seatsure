@@ -1,0 +1,36 @@
+/* Palette and font from section 7 of AGENTS.md */
+:root {
+  --ivory: #F3F2ED;
+  --black: #000000;
+  --charcoal: #242321;
+  --red: #D5372B;
+  --grey: #777571;
+  --line: #D8D6D0;
+  --blush: #F6E7E4;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ivory);
+  color: var(--charcoal);
+  font: 16px/1.5 Inter, system-ui, -apple-system, sans-serif;
+}
+
+/* Full screen on phones, a centred 390 x 844 frame on desktop */
+.phone { min-height: 100vh; padding: 24px; }
+
+@media (min-width: 600px) {
+  .phone {
+    width: 390px;
+    min-height: 844px;
+    margin: 24px auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+}
+
+h1 { margin: 0 0 8px; color: var(--black); font-size: 28px; line-height: 1.2; }
+.quiet { color: var(--grey); }
