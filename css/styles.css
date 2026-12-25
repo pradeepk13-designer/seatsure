@@ -183,3 +183,8 @@ button { cursor: pointer; }
 /* Question */
 .answers { margin: 8px 0 16px; }
 .answers .chip { border-color: var(--charcoal); font-weight: 600; }
+
+/* Reminder and errors */
+.reminder { margin: 0; font-weight: 600; }
+.reminder:empty { margin-bottom: -8px; } /* closes the gap, but stays readable to screen readers */
+.bubble.error { border-color: var(--red); background: var(--blush); }

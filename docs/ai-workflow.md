@@ -11,6 +11,7 @@
 - **Step 6, actions:** "Do step 6, then stop: Yes, Edit and Cancel, with pay() only from the Yes button."
 - **Step 7, success:** "Do step 7, then stop: ticket with QR, wallet, reminder, and a share prompt that asks first."
 - **Step 8, unsure:** "Do step 8, then stop: the one-question screen with tappable answers."
+- **Step 9, errors:** "Do step 9, then stop: seats sold out, payment failed, hold expired."
 
 ## What I changed
 
@@ -28,3 +29,4 @@
 - **Step 6:** Added Yes, Edit and Cancel. The mock `pay()` is called only from `confirmYes()`. Edit changes theatre, time, seat type or seats, then returns to the card for a fresh Yes. The total and buttons stay fixed at the bottom of the screen.
 - **Step 7:** Added the ticket with a sample QR code, wallet and reminder confirmations, and the share prompt. Muse asks before sharing, then asks "Which Rahul?" because two contacts match. Without saved preferences there is no share prompt, because Muse has no saved contact.
 - **Step 8:** Added the question screen. Muse says why it is asking, offers tappable answers, then goes to the card. It never asks a second question; if something else is still missing, it picks the closest match and says so. Testing caught Muse calling a 5:00 PM show "the closest" when a closer one was on at another theatre; fixed.
+- **Step 9:** Added the three error states. Each says nothing was charged and offers a next step that returns to the card for a fresh Yes. Seats are checked before paying, so a sold-out show never reaches payment. Muse sends one reminder before the hold ends. A temporary `?try=` web address option triggers each error until the demo panel arrives in Step 10.

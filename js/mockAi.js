@@ -225,6 +225,40 @@ function seatsForShow(show, wantedType, preferredRows, seatOverrides) {
   return null;
 }
 
+// Finds the next show of the same movie with 2 seats together: later at the same theatre,
+// then later at any theatre, then the following days. Returns a booking, or null.
+function nextShowBooking(booking, preferredRows, seatOverrides, now = new Date()) {
+  const [year, month, day] = booking.date.split('-').map(Number);
+  const dates = Array.from({ length: BOOKING_WINDOW_DAYS }, (_, n) => toDateKey(new Date(year, month - 1, day + n)));
+  const shows = findShows({ movie: booking.movie, dates }, now)
+    .filter((s) => s.id !== booking.showId || s.date !== booking.date)
+    .filter((s) => seatsForShow(s, booking.seatType, preferredRows, seatOverrides));
+  const laterThatDay = shows.filter((s) => s.date === booking.date && toMinutes(s.time) >= toMinutes(booking.time))
+    .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  const show = laterThatDay.find((s) => s.theatre === booking.theatre)
+    || laterThatDay[0]
+    || shows.filter((s) => s.date > booking.date)
+      .sort((a, b) => a.date.localeCompare(b.date) || closestTo(toMinutes(booking.time))(a, b))[0];
+  return show ? makeBooking(show, seatsForShow(show, booking.seatType, preferredRows, seatOverrides)) : null;
+}
+
+function seatsAreFree(seatMapId, seats) {
+  return seats.every((seat) => SEAT_MAPS[seatMapId][seat[0]].replace(' ', '')[Number(seat.slice(1)) - 1] === '.');
+}
+
+// Adds a copy of a seat map with the given seats sold, and returns its id.
+function sellSeats(seatMapId, seats) {
+  const newId = `${seatMapId}-${seats.join('-')}-sold`;
+  SEAT_MAPS[newId] = Object.fromEntries(Object.entries(SEAT_MAPS[seatMapId]).map(([row, line]) => {
+    let number = 0;
+    return [row, line.replace(/[.x]/g, (seat) => {
+      number += 1;
+      return seats.includes(`${row}${number}`) ? 'x' : seat;
+    })];
+  }));
+  return newId;
+}
+
 // ---------- Put it together ----------
 
 // Returns one of:

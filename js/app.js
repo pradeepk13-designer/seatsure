@@ -6,6 +6,8 @@ const CONSENT_KEY = 'seatsure.consent';
 const THINKING_STEPS = ['Reading your ask', 'Checking shows', 'Looking for 2 seats together'];
 const THINKING_STEP_MS = 500;
 const HOLD_MS = 5 * 60 * 1000;
+const SHORT_HOLD_MS = 15 * 1000; // so the hold expiry can be shown without a 5-minute wait
+const SEAT_CHECK_MS = 500;
 const PAYMENT_MS = 1200;
 const MAX_SEAT_CHOICES = 6;
 const REMINDER_LEAD_MINUTES = 120;
@@ -15,8 +17,12 @@ const SUGGESTIONS = [
   'A Tamil movie this Sunday',
 ];
 
+// TEMPORARY: add ?try=payment, ?try=soldout or ?try=expiry to see each error.
+// The demo panel in Step 10 replaces this.
+const TRY_ERROR = new URLSearchParams(window.location.search).get('try');
+
 const state = {
-  screen: 'consent', // consent, home, thinking, question, card, edit, processing, booked, message
+  screen: 'consent', // consent, home, thinking, question, card, edit, processing, booked, error, message
   prefs: null, // saved preferences, or null without consent
   askText: '',
   questionText: '', // what Muse asked, if it had to
@@ -25,13 +31,17 @@ const state = {
   plan: null, // the latest result from planBooking()
   booking: null, // what the confirmation card shows
   draft: null, // unsaved changes while editing
-  edited: false, // true once the user has changed the offer
+  cardLines: [], // what Muse says above the card
   payment: null, // set only after pay() succeeds
   ticket: null, // { id, reminder } once booked
   share: 'ask', // ask, choose, shared, declined
   sharedWith: null, // contact id, set only after the user taps that contact
   message: '', // shown on the message screen
+  error: '', // payment, soldOut or expired
+  simulate: null, // the mock problem to cause next: payment, soldout, expiry or null
+  seatOverrides: {}, // show id to seat map id, when seats have changed since the search
   holdEndsAt: null, // when the held seats are released
+  reminded: false, // Muse sends one reminder per ask, never more
 };
 let thinkingTimer = null;
 let holdTimer = null;
@@ -167,12 +177,9 @@ function cardScreen() {
   const movie = movieById(b.movie);
   const theatre = theatreById(b.theatre);
   const seat = SEAT_TYPES[b.seatType];
-  const messages = state.edited
-    ? ['I updated your booking. Is this right?']
-    : [...state.plan.notices, `I found 2 ${seat.label} seats together. Is this right?`];
   return `
     ${conversation()}
-    <div class="bubble muse">${messages.map((m) => `<p>${esc(m)}</p>`).join('')}</div>
+    <div class="bubble muse">${state.cardLines.map((m) => `<p>${esc(m)}</p>`).join('')}</div>
     <section class="card" aria-label="Booking to confirm">
       <p class="hold" id="hold">${holdText()}</p>
       <h2>${esc(movie.title)}</h2>
@@ -187,6 +194,7 @@ function cardScreen() {
       ${priceRows(b)}
     </section>
     ${bottomBar(b, `
+      <p class="reminder" id="reminder" role="status">${reminderText()}</p>
       <button type="button" class="button primary" data-action="yes">Yes, book it</button>
       <div class="button-pair">
         <button type="button" class="button" data-action="edit">Edit</button>
@@ -226,7 +234,7 @@ function processingScreen() {
   return `
     <h1 class="chat-title" tabindex="-1">Muse</h1>
     <p class="bubble user">Yes, book it</p>
-    <div class="bubble muse"><ul class="steps"><li class="active"><span aria-hidden="true">•</span> Paying ${rupees(state.booking.price.total)} and booking your seats</li></ul></div>`;
+    <div class="bubble muse"><ul class="steps"><li class="active"><span aria-hidden="true">•</span> Checking your seats, then paying ${rupees(state.booking.price.total)}</li></ul></div>`;
 }
 
 function bookedScreen() {
@@ -303,6 +311,33 @@ function sampleQr(id) {
     </svg>`;
 }
 
+// Every error says what happened, that nothing was charged, and what the user can do next.
+function errorScreen() {
+  const b = state.booking;
+  const next = nextShowBooking(b, preferredRows(), state.seatOverrides);
+  const sameShow = otherSeatsBooking();
+  const text = {
+    payment: ['Payment failed', 'Nothing was charged and no booking was made.'],
+    soldOut: ['Those seats just sold out', `Someone else booked ${b.seats.join(' and ')} first. Nothing was charged and no booking was made.`],
+    expired: ['Hold expired', 'No booking, nothing charged.'],
+  }[state.error];
+  const nextButton = next ? `
+    <button type="button" class="button" data-action="nextShow">Next show: ${next.date === b.date ? '' : `${formatDate(next.date)}, `}${formatTime(next.time)}, ${esc(theatreById(next.theatre).name)}</button>` : '';
+  const buttons = {
+    payment: `<button type="button" class="button dark" data-action="retry">Try again</button>${nextButton}`,
+    soldOut: `${sameShow ? `<button type="button" class="button dark" data-action="otherSeats">Same show, seats ${sameShow.seats.join(' and ')}</button>` : ''}${nextButton}`,
+    expired: '<button type="button" class="button dark" data-action="holdAgain">Hold these seats again</button>',
+  }[state.error];
+  return `
+    ${conversation()}
+    <div class="bubble muse error"><p><strong>${text[0]}</strong></p><p>${esc(text[1])}</p></div>
+    <p class="quiet">${esc(movieById(b.movie).title)}, ${formatDate(b.date)}, ${formatTime(b.time)}, seats ${b.seats.join(' and ')}</p>
+    <div class="actions">
+      ${buttons}
+      <button type="button" class="button" data-action="home">Ask something else</button>
+    </div>`;
+}
+
 function messageScreen() {
   return `
     ${conversation()}
@@ -352,6 +387,7 @@ const SCREENS = {
   edit: editScreen,
   processing: processingScreen,
   booked: bookedScreen,
+  error: errorScreen,
   message: messageScreen,
 };
 
@@ -382,6 +418,9 @@ function askMuse(text) {
   state.askText = text.trim();
   state.questionText = '';
   state.answerText = '';
+  state.simulate = TRY_ERROR;
+  state.seatOverrides = {};
+  state.reminded = false;
   think();
 }
 
@@ -393,7 +432,7 @@ function answerQuestion(option) {
 }
 
 function think(answer = null) {
-  state.plan = planBooking(state.askText, { prefs: state.prefs, answer });
+  state.plan = planBooking(state.askText, { prefs: state.prefs, answer, seatOverrides: state.seatOverrides });
   state.stepsDone = 0;
   goTo('thinking');
   thinkingTimer = setTimeout(showNextStep, THINKING_STEP_MS);
@@ -402,7 +441,10 @@ function think(answer = null) {
 function showNextStep() {
   state.stepsDone += 1;
   if (state.stepsDone === THINKING_STEPS.length) {
-    if (state.plan.kind === 'offer') showCard(state.plan.booking);
+    if (state.plan.kind === 'offer') {
+      const { booking, notices } = state.plan;
+      showCard(booking, [...notices, `I found 2 ${SEAT_TYPES[booking.seatType].label} seats together. Is this right?`]);
+    }
     else if (state.plan.kind === 'question') goTo('question');
     else showMessage(state.plan.message);
     return;
@@ -411,9 +453,9 @@ function showNextStep() {
   thinkingTimer = setTimeout(showNextStep, THINKING_STEP_MS);
 }
 
-function showCard(booking) {
+function showCard(booking, lines) {
   state.booking = booking;
-  state.edited = false;
+  state.cardLines = lines;
   state.payment = null;
   startHold();
   goTo('card');
@@ -426,22 +468,76 @@ function showMessage(message) {
 
 // ---------- Yes ----------
 
-// Mock payment. It only waits, then reports success. No real money moves.
-function pay(amount) {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve({ amount }), PAYMENT_MS);
-  });
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+// Mock check that nobody else has booked the seats since they were shown.
+async function checkSeats(booking) {
+  await wait(SEAT_CHECK_MS);
+  if (state.simulate === 'soldout') {
+    state.simulate = null;
+    state.seatOverrides[booking.showId] = sellSeats(booking.seatMap, booking.seats);
+  }
+  return seatsAreFree(state.seatOverrides[booking.showId] || booking.seatMap, booking.seats);
+}
+
+// Mock payment. No real money moves. Returns { ok, amount }, where amount is what was charged.
+async function pay(amount) {
+  await wait(PAYMENT_MS);
+  if (state.simulate === 'payment') {
+    state.simulate = null; // Fails once, so trying again can succeed.
+    return { ok: false, amount: 0 };
+  }
+  return { ok: true, amount };
 }
 
 // Runs only when the user taps "Yes, book it" on a card whose seats are still held.
 async function confirmYes() {
   if (state.screen !== 'card' || !state.holdEndsAt || Date.now() >= state.holdEndsAt) return;
-  const totalShown = state.booking.price.total;
+  const { booking } = state;
   goTo('processing'); // Leaves the card first, so a second tap cannot pay twice.
+  if (!await checkSeats(booking)) {
+    showError('soldOut');
+    return;
+  }
   // GOVERNANCE: pay only from confirmYes()
-  state.payment = await pay(totalShown);
+  const payment = await pay(booking.price.total);
+  if (!payment.ok) {
+    showError('payment');
+    return;
+  }
+  state.payment = payment;
   issueTicket();
   goTo('booked');
+}
+
+// ---------- Errors ----------
+// Every way out of an error goes back to the card, so paying always needs a fresh Yes.
+
+function showError(kind) {
+  state.error = kind;
+  goTo('error');
+}
+
+function retryBooking() {
+  showCard(state.booking, ['Here\'s your booking again. Tap Yes to try the payment again.']);
+}
+
+function holdAgain() {
+  showCard(state.booking, ['I\'m holding these seats for you again. Is this right?']);
+}
+
+// The next best pair at the same show, or null.
+function otherSeatsBooking() {
+  const show = { ...SHOWS.find((s) => s.id === state.booking.showId), date: state.booking.date };
+  const seating = seatsForShow(show, state.booking.seatType, preferredRows(), state.seatOverrides);
+  return seating && makeBooking(show, seating);
+}
+
+// Says so if the seat type, and so the price, has changed.
+function offerInstead(booking, line) {
+  const { label } = SEAT_TYPES[booking.seatType];
+  const typeChanged = booking.seatType !== state.booking.seatType;
+  showCard(booking, [typeChanged ? `${line} These are ${label} seats, so the price is different.` : line, 'Is this right?']);
 }
 
 // ---------- After booking ----------
@@ -495,7 +591,7 @@ const preferredRows = () => (state.prefs ? state.prefs.rows : []);
 // Shows of the same movie and day that still have 2 seats together.
 function editableShows() {
   const { movie, date } = state.booking;
-  return findShows({ movie, dates: [date] }).filter((s) => pickSeats(s.seats, 'classic') || pickSeats(s.seats, 'recliner'));
+  return findShows({ movie, dates: [date] }).filter((s) => seatsForShow(s, 'recliner', [], state.seatOverrides));
 }
 
 // The best few pairs that do not overlap. The current pair is always listed.
@@ -515,7 +611,7 @@ function startEdit() {
 
 function changeDraft(field, value) {
   const d = state.draft;
-  const moveTo = (show) => makeBooking(show, seatsForShow(show, d.seatType, preferredRows(), {}));
+  const moveTo = (show) => makeBooking(show, seatsForShow(show, d.seatType, preferredRows(), state.seatOverrides));
   if (field === 'theatre') {
     const shows = editableShows().filter((s) => s.theatre === value);
     state.draft = moveTo(shows.sort(closestTo(toMinutes(d.time)))[0]);
@@ -536,7 +632,7 @@ function saveEdit() {
   const after = state.draft;
   if (before.showId !== after.showId || before.seats.join() !== after.seats.join()) {
     state.booking = after;
-    state.edited = true;
+    state.cardLines = ['I updated your booking. Is this right?'];
     startHold(); // New seats get a new hold.
   }
   goTo('card');
@@ -544,9 +640,11 @@ function saveEdit() {
 
 // ---------- Seat hold ----------
 
+const holdLength = () => (state.simulate === 'expiry' ? SHORT_HOLD_MS : HOLD_MS);
+
 function startHold() {
   clearInterval(holdTimer);
-  state.holdEndsAt = Date.now() + HOLD_MS;
+  state.holdEndsAt = Date.now() + holdLength();
   holdTimer = setInterval(tickHold, 250);
 }
 
@@ -557,7 +655,15 @@ function stopHold() {
 
 function holdText() {
   const seconds = Math.max(0, Math.ceil((state.holdEndsAt - Date.now()) / 1000));
-  return `Seats held for ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const demoNote = state.simulate === 'expiry' ? ' (demo: 15 seconds, normally 5 minutes)' : '';
+  return `Seats held for ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}${demoNote}`;
+}
+
+// The reminder appears once, in the last fifth of the hold (at least 5 seconds).
+const reminderIsDue = () => state.holdEndsAt - Date.now() <= Math.max(holdLength() / 5, 5000);
+
+function reminderText() {
+  return state.reminded && reminderIsDue() ? 'Still want these seats? I\'ll release them soon.' : '';
 }
 
 // Updates only the timer text, so the rest of the card stays still.
@@ -565,7 +671,12 @@ function tickHold() {
   const text = holdText();
   const label = document.getElementById('hold');
   if (label.textContent !== text) label.textContent = text;
-  if (Date.now() >= state.holdEndsAt) showMessage('Hold expired. No booking, nothing charged.');
+  if (Date.now() >= state.holdEndsAt) {
+    showError('expired');
+  } else if (!state.reminded && state.screen === 'card' && reminderIsDue()) {
+    state.reminded = true;
+    document.getElementById('reminder').textContent = reminderText();
+  }
 }
 
 const ACTIONS = {
@@ -578,6 +689,10 @@ const ACTIONS = {
   saveEdit,
   discardEdit: () => goTo('card'),
   cancel: cancelBooking,
+  retry: retryBooking,
+  holdAgain,
+  otherSeats: () => offerInstead(otherSeatsBooking(), 'Here are other seats together at the same show.'),
+  nextShow: () => offerInstead(nextShowBooking(state.booking, preferredRows(), state.seatOverrides), 'Here\'s the next show with 2 seats together.'),
   share: startShare,
   declineShare: () => updateShare('declined'),
 };
