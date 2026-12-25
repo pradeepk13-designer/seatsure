@@ -55,7 +55,7 @@ My review changes, after trying the live app:
 
 ## Build log
 
-What the AI built at each step:
+What the AI built at each step. Later review changes are listed under "What I changed".
 
 - **Step 0:** No code. Defaults agreed:
   - Use the fictional name "Cineplex Phoenix" instead of "PVR Phoenix".
