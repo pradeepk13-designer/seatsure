@@ -41,6 +41,7 @@ My review changes, after trying the live app:
 
 | # | What the AI built | What I asked for | Why |
 |---|---|---|---|
+| 1 | The ticket said "Added to Wallet" and "Reminder set" with no label | Add "(demo)" to both | A grader shouldn't think these really happened |
 
 ## Issues the AI found and fixed
 

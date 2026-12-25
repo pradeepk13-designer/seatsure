@@ -263,9 +263,9 @@ function bookedScreen() {
       </div>
     </section>
     <ul class="done-list">
-      <li><span aria-hidden="true">✓</span> Added to Wallet</li>
+      <li><span aria-hidden="true">✓</span> Added to Wallet (demo)</li>
       ${reminder
-    ? `<li><span aria-hidden="true">✓</span> Reminder set for ${formatTime(reminder)}, 2 hours before</li>`
+    ? `<li><span aria-hidden="true">✓</span> Reminder set for ${formatTime(reminder)}, 2 hours before (demo)</li>`
     : '<li><span aria-hidden="true">•</span> No reminder set, because your show starts within 2 hours</li>'}
     </ul>
     <div class="bottom-bar" id="share" tabindex="-1">${sharePrompt()}</div>`;
