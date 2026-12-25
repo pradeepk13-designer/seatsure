@@ -6,7 +6,7 @@
 **Design page:** https://pradeepk13-designer.github.io/seatsure/design/  
 **Demo panel:** https://pradeepk13-designer.github.io/seatsure/?demo=1  
 **Code:** https://github.com/pradeepk13-designer/seatsure  
-Demo video: (link to be added)
+**Demo video:** https://www.loom.com/share/c95773f71a294e98bd6deacf0f6442d0
 
 SeatSure is a concept prototype of Meta's Muse agent booking 2 movie seats on BookMyShow. Pradeep Kumar (Cohort C46) built it for the Airtribe Product Management course, December 2026.
 
