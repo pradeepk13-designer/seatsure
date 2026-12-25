@@ -57,8 +57,8 @@ Run on the live site after the 3 review changes. To trigger one, open the [demo 
 
 ## Launch blocker: no payment without a Yes
 
-- `pay()` is called in **one** place: `js/app.js:528`, inside `confirmYes()`. It is defined at `js/app.js:509`.
-- `confirmYes()` (`js/app.js:519`) is linked to one action (`js/app.js:713`), used by one button, "Yes, book it" (`js/app.js:205`).
+- `pay()` is called in **one** place: `js/app.js:522`, inside `confirmYes()`. It is defined at `js/app.js:503`.
+- `confirmYes()` (`js/app.js:513`) is linked to one action (`js/app.js:707`), used by one button, "Yes, book it" (`js/app.js:203`).
 - It stops if the user isn't on the card or the hold has ended, and it checks the seats before paying.
 - On the live site, tapping Yes twice quickly made 1 payment of ₹970, the total shown. Edit and Cancel made none. In the test cases, only test 4 reached `pay()`, after a Yes, and it charged ₹0.
 - This covers use through the app's screens. It is a front-end mock with no real money.
